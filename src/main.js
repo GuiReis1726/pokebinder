@@ -1006,8 +1006,112 @@ function renderBinders() {
   })
 }
 
+/* ---------- binder: 1 ou 2 páginas (livro), mover e arrastar ---------- */
+const BINDER_VIEW_KEY = 'rr-binder-view'
+let spreadShown = false
+const spreadOn = () => localStorage.getItem(BINDER_VIEW_KEY) === 'spread' && window.innerWidth >= 700
+// páginas que aparecem juntas: [1], [2,3], [4,5] … e a última sozinha se o total for par
+const groupsOf = n => { const g = [[0]]; for (let i = 1; i < n; i += 2) g.push(i + 1 < n ? [i, i + 1] : [i]); return g }
+
+// from = { p, i }; to = { p, i } (trocar com um elemento) ou { p, slot } (espaço livre). Devolve uma mensagem de erro ou null.
+function moveItem(b, from, to) {
+  const A = b.pages[from.p], B = b.pages[to.p]
+  const itemA = A.items[from.i]
+  const nA = [...A.items], nB = from.p === to.p ? nA : [...B.items]
+  if (to.i != null) {
+    if (from.p === to.p && to.i === from.i) return null
+    const itemB = nB[to.i]
+    if (spanOf(itemA) !== spanOf(itemB)) return 'Só dá para trocar elementos do mesmo tamanho (um filler largo ocupa 2 slots). Usa ◀ ▶ para o reordenar.'
+    nA[from.i] = itemB; nB[to.i] = itemA
+  } else {
+    nA.splice(from.i, 1, ...Array.from({ length: spanOf(itemA) }, () => ({ t: 'blank' }))) // o slot de onde sai fica vazio
+    while (used(nB) < to.slot) nB.push({ t: 'blank' })
+    nB.push(itemA)
+  }
+  const trim = arr => { while (arr.length && arr[arr.length - 1].t === 'blank') arr.pop() }
+  trim(nA); if (nB !== nA) trim(nB)
+  if (!fits(nA, b.cols, b.rows) || (nB !== nA && !fits(nB, b.cols, b.rows))) return `Não cabe aí (a página tem ${b.cols * b.rows} slots e um filler largo não pode começar na última coluna).`
+  A.items = nA; if (nB !== nA) B.items = nB
+  save()
+  return null
+}
+
+// arrastar e largar (rato ou toque): pela pega ⠿ no telemóvel, e também pela própria carta com o rato
+function setupDrag(b) {
+  let drag = null
+  const targetAt = (x, y) => { const el = document.elementFromPoint(x, y); return el ? el.closest('.cell[data-i], .cell.free[data-slot]') : null }
+  const loop = () => {
+    if (!drag || !drag.active) return
+    if (drag.y < 90) window.scrollBy(0, -14); else if (drag.y > window.innerHeight - 90) window.scrollBy(0, 14)
+    requestAnimationFrame(loop)
+  }
+  const cleanup = () => {
+    window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onCancel)
+    if (drag) { if (drag.ghost) drag.ghost.remove(); drag.cell.classList.remove('dragging'); if (drag.target) drag.target.classList.remove('drop-target') }
+    document.body.classList.remove('is-dragging')
+    drag = null
+  }
+  function onMove(e) {
+    if (!drag || e.pointerId !== drag.pid) return
+    const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0
+    drag.y = e.clientY
+    if (!drag.active) {
+      if (Math.hypot(dx, dy) < (drag.handle ? 4 : 7)) return
+      drag.active = true
+      const r = drag.cell.getBoundingClientRect()
+      const g = drag.cell.cloneNode(true)
+      g.classList.add('drag-ghost'); g.removeAttribute('data-i'); g.querySelectorAll('.ctl').forEach(x => x.remove())
+      g.style.width = r.width + 'px'; g.style.height = r.height + 'px'
+      document.body.appendChild(g)
+      drag.ghost = g; drag.offX = e.clientX - r.left; drag.offY = e.clientY - r.top
+      drag.cell.classList.add('dragging'); document.body.classList.add('is-dragging')
+      loop()
+    }
+    drag.ghost.style.transform = `translate(${e.clientX - drag.offX}px, ${e.clientY - drag.offY}px) rotate(2deg)`
+    const t = targetAt(e.clientX, e.clientY)
+    const valid = t && t !== drag.cell ? t : null
+    if (valid !== drag.target) { if (drag.target) drag.target.classList.remove('drop-target'); drag.target = valid; if (valid) valid.classList.add('drop-target') }
+  }
+  function onUp(e) {
+    if (!drag || e.pointerId !== drag.pid) return
+    const d = drag, target = d.active ? d.target : null
+    cleanup()
+    if (!d.active || !target) return
+    const from = { p: d.p, i: d.i }
+    const to = { p: Number(target.closest('.grid').dataset.pg) }
+    if (target.dataset.i != null) to.i = Number(target.dataset.i); else to.slot = Number(target.dataset.slot)
+    const err = moveItem(b, from, to)
+    if (err) return alert(err)
+    view.sheet = null
+    render()
+  }
+  function onCancel() { cleanup() }
+  $app.querySelectorAll('.cell[data-i]').forEach(el => el.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || el.classList.contains('blank')) return
+    const handle = Boolean(e.target.closest('.drag-handle'))
+    if (!handle && (e.target.closest('button') || e.pointerType !== 'mouse')) return
+    if (drag) cleanup()
+    drag = { cell: el, p: Number(el.closest('.grid').dataset.pg), i: Number(el.dataset.i), x0: e.clientX, y0: e.clientY, y: e.clientY, pid: e.pointerId, handle, active: false, ghost: null, target: null }
+    window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp); window.addEventListener('pointercancel', onCancel)
+    if (!handle) e.preventDefault() // evita arrastar a imagem ou selecionar texto
+  }))
+}
+// setas ← → mudam de página no binder (no computador); mudar para livro/1 página ao redimensionar
+document.addEventListener('keydown', e => {
+  if (view.page !== 'binder' || e.ctrlKey || e.metaKey || e.altKey) return
+  if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return
+  const btn = document.getElementById(e.key === 'ArrowLeft' ? 'prev' : e.key === 'ArrowRight' ? 'next' : '')
+  if (btn && !btn.disabled) btn.click()
+})
+let resizeTimer = null
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer)
+  resizeTimer = setTimeout(() => { if (view.page === 'binder' && spreadOn() !== spreadShown) render() }, 150)
+})
+
 function cell(it, i, edit) {
   const ctl = edit ? `<div class="ctl">
+      ${it.t === 'blank' ? '' : '<button class="drag-handle" data-drag aria-label="Arrastar" title="Arrastar para outro slot">⠿</button>'}
       <button data-act="left" data-i="${i}">◀</button>
       <button data-act="right" data-i="${i}">▶</button>
       ${it.t === 'photo' ? `<button data-act="span" data-i="${i}">${it.span === 2 ? '1×' : '2×'}</button>` : ''}
@@ -1033,9 +1137,28 @@ function renderBinder() {
   const cap = b.cols * b.rows
   const cards = cardsOf(b), own = cards.filter(c => c.owned).length
   const pct = cards.length ? Math.round(own / cards.length * 100) : 0
-  const free = Math.max(cap - used(pg.items), 0)
+  const spread = spreadOn()
+  const groups = groupsOf(b.pages.length)
+  const gi = Math.max(0, groups.findIndex(g => g.includes(view.pageIdx)))
+  const shown = spread ? groups[gi] : [view.pageIdx]
+  const canPrev = spread ? gi > 0 : view.pageIdx > 0
+  const canNext = spread ? gi < groups.length - 1 : view.pageIdx < b.pages.length - 1
+  const navLabel = `${spread && shown.length > 1 ? `Páginas ${shown[0] + 1}–${shown[1] + 1}` : `Página ${shown[0] + 1}`} / ${b.pages.length}`
+  const pageHtml = pi => {
+    const p = b.pages[pi], u = used(p.items), fr = Math.max(cap - u, 0)
+    const tag = spread ? `<button class="page-tag ${pi === view.pageIdx ? 'active' : ''}" data-activate="${pi}" aria-label="Página ${pi + 1}">Página ${pi + 1}</button>` : ''
+    return `<div class="page-wrap ${pi === view.pageIdx ? 'is-active' : ''}">${tag}<div class="page" style="--cols:${b.cols}">
+      <div class="grid" id="${pi === view.pageIdx ? 'grid' : 'grid' + pi}" data-pg="${pi}">
+        ${p.items.map((it, i) => cell(it, i, view.edit)).join('')}
+        ${Array.from({ length: fr }, (_, k) => `<div class="cell free" data-slot="${u + k}"></div>`).join('')}
+      </div></div></div>`
+  }
+  const ghost = '<div class="page-ghost" aria-hidden="true"></div>'
+  const pagesHtml = spread
+    ? `<div class="spread">${gi === 0 ? ghost : ''}${shown.map(pageHtml).join('')}${gi !== 0 && shown.length === 1 ? ghost : ''}</div>`
+    : pageHtml(view.pageIdx)
 
-  const sel = view.edit && view.sheet != null ? pg.items[view.sheet] : null
+  const sel = view.edit && view.sheet != null ? (b.pages[view.sheetPage] || pg).items[view.sheet] : null
   const isManual = c => c.price > 0 && !(c.id && data.prices[pkey(c)] && data.prices[pkey(c)].v != null)
   const staleManual = c => !c.priceAt || Date.now() - c.priceAt > 30 * 864e5
   const sheetHtml = sel && sel.t === 'card' ? `
@@ -1055,6 +1178,7 @@ function renderBinder() {
       </form>` : `
       ${sel.custom ? '' : '<button id="shLink" class="button-secondary">Ligar ao TCGdex</button>'}
       <button id="shEdit" class="button-secondary">Editar detalhes</button>
+      <button id="shMove" class="button-secondary">Mover para a página…</button>
       <button id="shPrice" class="button-secondary">Preço à mão</button>
       <a class="button-secondary" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(['pokemon card', sel.name || (sel.hint && sel.hint.n) || '', sel.ref || '', langLabel(sel.lang || '')].join(' ').trim())}">Procurar imagem</a>
       <a class="button-secondary" target="_blank" rel="noopener" href="https://www.cardmarket.com/en/Pokemon/Products/Search?searchString=${encodeURIComponent([sel.name || (sel.hint && sel.hint.n) || '', sel.ref || ''].join(' ').trim())}">Ver no Cardmarket</a>
@@ -1103,22 +1227,19 @@ function renderBinder() {
     <div class="bar"><i style="width:${pct}%"></i></div></section>
 
     <div class="nav binder-page-nav">
-      <button id="prev" ${view.pageIdx === 0 ? 'disabled' : ''}>◀</button>
-      <span>Página ${view.pageIdx + 1} / ${b.pages.length}</span>
-      <button id="next" ${view.pageIdx === b.pages.length - 1 ? 'disabled' : ''}>▶</button>
+      <button id="prev" ${canPrev ? '' : 'disabled'}>◀</button>
+      <span>${navLabel}</span>
+      <button id="next" ${canNext ? '' : 'disabled'}>▶</button>
+      ${window.innerWidth >= 700 ? `<button id="viewMode" class="${spread ? 'on' : ''}" aria-label="Alternar entre 1 página e 2 páginas" title="1 página / 2 páginas (livro)">${spread ? '▯▯' : '▯'}</button>` : ''}
       <button id="eur" class="${view.showPrice ? 'on' : ''}" aria-label="Mostrar preços">€</button>
       <button id="mode" class="${view.edit ? 'on' : ''}">${view.edit ? 'Concluir' : 'Editar'}</button>
     </div>
 
-    <div class="page" style="--cols:${b.cols}">
-      <div class="grid" id="grid">
-        ${pg.items.map((it, i) => cell(it, i, view.edit)).join('')}
-        ${'<div class="cell free"></div>'.repeat(free)}
-      </div>
-    </div>
+    ${pagesHtml}
     ${sheetHtml}
 
     ${view.edit ? `
+      <p class="hint">As ferramentas atuam na página ${view.pageIdx + 1}${spread ? ' (toca em "Página N" para mudar a página ativa)' : ''}. Arrasta pela pega ⠿ para mudar uma carta de slot.</p>
       <div class="tools">
         <label class="btn">+ Fotos<input id="files" type="file" accept="image/*" multiple hidden></label>
         <label class="btn">+ Cartas (fotos)<input id="cardFiles" type="file" accept="image/*" multiple hidden></label>
@@ -1149,17 +1270,23 @@ function renderBinder() {
       </details>
       <button id="delBinder" class="danger">Apagar binder</button>` : ''}`
   renderShell(content, 'binders')
+  spreadShown = spread
+  const mainEl = document.querySelector('main.screen'); if (mainEl) mainEl.classList.toggle('is-spread', spread)
+  $app.querySelectorAll('[data-activate]').forEach(t => t.addEventListener('click', () => { view.pageIdx = Number(t.dataset.activate); view.sheet = null; render() }))
+  on('viewMode', 'click', () => { localStorage.setItem(BINDER_VIEW_KEY, spread ? 'single' : 'spread'); render() })
+  if (view.edit) setupDrag(b)
 
   on('back', 'click', () => { view.page = 'binders'; render() })
-  on('prev', 'click', () => { view.pageIdx--; view.sheet = null; render() })
-  on('next', 'click', () => { view.pageIdx++; view.sheet = null; render() })
+  on('prev', 'click', () => { view.pageIdx = spread ? groups[gi - 1][0] : view.pageIdx - 1; view.sheet = null; render() })
+  on('next', 'click', () => { view.pageIdx = spread ? groups[gi + 1][0] : view.pageIdx + 1; view.sheet = null; render() })
   on('mode', 'click', () => { view.edit = !view.edit; view.sheet = null; view.toolsMsg = ''; render() })
   on('eur', 'click', () => { view.showPrice = !view.showPrice; render() })
   on('goValue', 'click', () => { view.valueBack = 'binder'; view.page = 'value'; render() })
   on('goLink', 'click', () => startLink(b, null))
 
   // toque numa carta (modo normal) = marcar/desmarcar como adquirida; botões no modo edição
-  on('grid', 'click', async e => {
+  $app.querySelectorAll('.grid[data-pg]').forEach(gridEl => gridEl.addEventListener('click', async e => {
+    const pg = b.pages[Number(gridEl.dataset.pg)]
     const cellEl = e.target.closest('.cell[data-i]')
     if (!cellEl) return
     const i = Number(cellEl.dataset.i)
@@ -1169,7 +1296,7 @@ function renderBinder() {
       return
     }
     const act = btn.dataset.act
-    if (act === 'more') { view.sheet = i; view.sheetEdit = false; return render() }
+    if (act === 'more') { view.sheet = i; view.sheetPage = Number(gridEl.dataset.pg); view.sheetEdit = false; return render() }
     const next = [...pg.items]
     let removed = null
     if (act === 'del') {
@@ -1188,7 +1315,7 @@ function renderBinder() {
     save()
     if (removed && removed.pid) await releasePhoto(removed.pid)
     render()
-  })
+  }))
 
   on('cardFiles', 'change', async e => {
     let n = 0
@@ -1279,6 +1406,16 @@ function renderBinder() {
   on('shClose', 'click', () => { view.sheet = null; render() })
   on('shLink', 'click', () => startLink(b, sel))
   on('shEdit', 'click', () => { view.sheetEdit = true; render() })
+  on('shMove', 'click', () => {
+    const from = { p: b.pages[view.sheetPage] ? view.sheetPage : view.pageIdx, i: view.sheet }
+    const v = prompt(`Mover esta carta para que página? (1 a ${b.pages.length})`, String(Math.min(from.p + 2, b.pages.length)))
+    if (v === null) return
+    const n = Number(v)
+    if (!Number.isInteger(n) || n < 1 || n > b.pages.length) return alert('Página inválida.')
+    const err = moveItem(b, from, { p: n - 1, slot: used(b.pages[n - 1].items) })
+    if (err) return alert(err)
+    view.sheet = null; render()
+  })
   on('shEditClose', 'click', () => { view.sheetEdit = false; render() })
   on('shForm', 'submit', e => {
     e.preventDefault()
