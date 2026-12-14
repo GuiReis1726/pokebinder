@@ -40,6 +40,8 @@ function normalize(d) {
   d.teams ||= {}
   d.ratings ||= {}
   d.aspects ||= defaultAspects()
+  d.files ||= []
+  d.folders ||= []
   return d
 }
 function load() {
@@ -74,6 +76,7 @@ const icon = name => ({
   calendar: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>',
   notes: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>',
   binders: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5z"/><path d="M5 3a3 3 0 0 0 0 18M9 8h8M9 12h8M9 16h5"/></svg>',
+  files: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
   staraptor: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 10.4c2.8-1 5.4-3.4 7.6-7.6.2 2 .2 3.6-.2 5.2l-2.2-.4.6 3.6-2.6-.8-.2 3.6-2.2-1.8"/><g transform="matrix(-1 0 0 1 24 0)"><path d="M15 10.4c2.8-1 5.4-3.4 7.6-7.6.2 2 .2 3.6-.2 5.2l-2.2-.4.6 3.6-2.6-.8-.2 3.6-2.2-1.8"/></g><path d="M9.2 8C9.2 5.4 10.4 4.4 12 4.4s2.8 1 2.8 3.6c0 2-1.2 3.4-2.8 4.8-1.6-1.4-2.8-2.8-2.8-4.8z"/><path d="M9.6 6C9.4 3.6 10.8 1.8 13.4 1.2c-1 1.2-1 2.4-.4 3.6"/><path d="M10.8 15 12 21l1.2-6"/></svg>',
   team: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20a6 6 0 0 1 12 0M15.4 14.4A5 5 0 0 1 21 19.5"/></svg>',
   star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>',
@@ -92,6 +95,7 @@ function renderShell(content, active) {
       <a class="brand" href="#" id="brandHome">
         <img class="brand-logo" src="${BASE}logo.webp" alt="" width="36" height="36"><span>Raptor Rips</span>
       </a>
+      <button class="header-profile ${active === 'profile' ? 'active' : ''}" data-tab="profile" aria-label="Perfil">${icon('profile')}</button>
     </header>
     <main class="screen page-${view.page}">${content}</main>
     <nav class="bottom-nav" aria-label="Navegação principal">
@@ -99,7 +103,8 @@ function renderShell(content, active) {
       <button data-tab="notes" class="${active === 'notes' ? 'active' : ''}">${icon('notes')}<span>Notas</span></button>
       <button data-tab="dashboard" class="home-tab ${active === 'dashboard' ? 'active' : ''}">${icon('home')}<span>Início</span></button>
       <button data-tab="pokemon" class="${active === 'binders' || active === 'pokemon' ? 'active' : ''}">${icon('staraptor')}<span>Pokémon</span></button>
-      <button data-tab="profile" class="${active === 'profile' ? 'active' : ''}">${icon('profile')}<span>Perfil</span></button>
+      <button data-tab="files" class="${active === 'files' ? 'active' : ''}">${icon('files')}<span>Ficheiros</span></button>
+      <button data-tab="profile" class="nav-profile ${active === 'profile' ? 'active' : ''}">${icon('profile')}<span>Perfil</span></button>
     </nav>
     `
 
@@ -108,6 +113,276 @@ function renderShell(content, active) {
     button.addEventListener('click', () => { view.page = button.dataset.tab; render() })
   })
 }
+
+/* ---------- ficheiros (gestor de documentos) ---------- */
+const FILES_BUCKET = 'documentos'
+const FILE_MAX = 20 * 1024 * 1024 // por ficheiro
+const FILES_QUOTA = 150 * 1024 * 1024 // limite desta app por conta (a conta grátis do Supabase tem 1 GB no total)
+const docs = () => sb.storage.from(FILES_BUCKET)
+const MIME_BY_EXT = {
+  pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', heic: 'image/heic', heif: 'image/heif',
+  txt: 'text/plain', md: 'text/plain', csv: 'text/csv', rtf: 'application/rtf', doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xls: 'application/vnd.ms-excel',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', ppt: 'application/vnd.ms-powerpoint',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', odt: 'application/vnd.oasis.opendocument.text',
+  ods: 'application/vnd.oasis.opendocument.spreadsheet', odp: 'application/vnd.oasis.opendocument.presentation', zip: 'application/zip'
+}
+const ALLOWED_TYPES = new Set(Object.values(MIME_BY_EXT))
+const extOf = name => (String(name).includes('.') ? String(name).split('.').pop() : '').toLowerCase()
+const mimeOf = file => (ALLOWED_TYPES.has(file.type) ? file.type : MIME_BY_EXT[extOf(file.name)] || file.type || '')
+const fmtSize = n => (n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1).replace('.', ',')} MB`)
+function fileKind(f) {
+  const t = f.type || '', e = extOf(f.name)
+  if (t.startsWith('image/')) return { label: 'IMG', cls: 'k-img' }
+  if (t === 'application/pdf') return { label: 'PDF', cls: 'k-pdf' }
+  if (/word|rtf|opendocument\.text/.test(t)) return { label: 'DOC', cls: 'k-doc' }
+  if (/excel|spreadsheet|csv/.test(t)) return { label: 'XLS', cls: 'k-xls' }
+  if (/powerpoint|presentation/.test(t)) return { label: 'PPT', cls: 'k-ppt' }
+  if (t === 'application/zip') return { label: 'ZIP', cls: 'k-zip' }
+  if (t.startsWith('text/')) return { label: 'TXT', cls: 'k-txt' }
+  return { label: (e || 'FILE').slice(0, 4).toUpperCase(), cls: 'k-txt' }
+}
+const folderPath = id => { const parts = []; let cur = id; while (cur) { const f = data.folders.find(x => x.id === cur); if (!f) break; parts.unshift(f.name); cur = f.parent || null } return parts.join(' / ') }
+const folderDescendants = id => { const out = []; const walk = pid => data.folders.filter(x => (x.parent || null) === pid).forEach(x => { out.push(x.id); walk(x.id) }); walk(id); return out }
+const filesInUse = () => data.files.reduce((n, f) => n + (f.size || 0), 0)
+async function getFileBlob(f) {
+  const cached = await idb('readonly', s => s.get('file:' + f.id)).catch(() => null)
+  if (cached) return cached
+  if (!user) throw new Error('Entra na tua conta para abrir este ficheiro.')
+  const { data: blob, error } = await docs().download(`${user.id}/${f.id}`)
+  if (error || !blob) throw new Error('Não consegui obter o ficheiro (verifica a ligação).')
+  return blob
+}
+async function removeFileBlobs(list) {
+  for (const f of list) {
+    idb('readwrite', s => s.delete('file:' + f.id)).catch(() => {})
+    if (f.thumb) releasePhoto('th-' + f.id)
+  }
+  if (user && list.length) await docs().remove(list.map(f => `${user.id}/${f.id}`)).catch(() => {})
+}
+async function uploadFiles(fileList, setStatus) {
+  const F = view.fm
+  if (!user) { alert('Entra na tua conta (com ligação à internet) para guardar ficheiros.'); return { ok: 0, errs: [] } }
+  const list = [...fileList]
+  let ok = 0
+  const errs = []
+  for (const [k, file] of list.entries()) {
+    setStatus(`A carregar ${k + 1}/${list.length}: ${file.name}…`)
+    const type = mimeOf(file)
+    if (file.size > FILE_MAX) { errs.push(`${file.name}: passa os ${fmtSize(FILE_MAX)}`); continue }
+    if (!ALLOWED_TYPES.has(type)) { errs.push(`${file.name}: tipo de ficheiro não suportado`); continue }
+    if (filesInUse() + file.size > FILES_QUOTA) { errs.push(`${file.name}: sem espaço (limite de ${fmtSize(FILES_QUOTA)})`); continue }
+    const id = uid()
+    const { error } = await docs().upload(`${user.id}/${id}`, file, { contentType: type, upsert: false })
+    if (error) { errs.push(`${file.name}: ${error.message}`); continue }
+    let thumb = false
+    if (type.startsWith('image/') && !/hei[cf]/.test(type)) {
+      try { const { blob } = await shrink(file, 240); await storePhoto('th-' + id, blob); thumb = true } catch {}
+    }
+    data.files.push({ id, name: file.name, folder: F.folder, size: file.size, type, at: new Date().toISOString(), thumb })
+    save(); ok++
+  }
+  return { ok, errs }
+}
+const FM_SUGGESTED = ['Documentos pessoais', 'Currículo', 'Diplomas e certificados', 'Saúde', 'Faculdade']
+function renderFiles() {
+  const F = (view.fm ||= { folder: null, q: '', sort: 'name' })
+  if (F.folder && !data.folders.some(x => x.id === F.folder)) F.folder = null
+  const byName = (a, b) => a.name.localeCompare(b.name, 'pt')
+  const sorter = { name: byName, recent: (a, b) => String(b.at).localeCompare(String(a.at)), size: (a, b) => b.size - a.size }[F.sort] || byName
+  // lido de cada vez que a lista é desenhada (a pesquisa atualiza só a lista)
+  const cur = () => {
+    const q = F.q.trim().toLowerCase()
+    return {
+      q,
+      folders: q ? [] : data.folders.filter(x => (x.parent || null) === F.folder).sort(byName),
+      files: (q ? data.files.filter(f => f.name.toLowerCase().includes(q)) : data.files.filter(f => (f.folder || null) === F.folder)).sort(sorter)
+    }
+  }
+  const used = filesInUse(), pct = Math.min(100, Math.round(used / FILES_QUOTA * 100))
+  const crumbs = []
+  for (let c = F.folder; c;) { const f = data.folders.find(x => x.id === c); if (!f) break; crumbs.unshift(f); c = f.parent || null }
+  const crumbHtml = `<nav class="fm-crumbs" aria-label="Pastas"><button data-crumb="">Ficheiros</button>${crumbs.map(c => `<span>›</span><button data-crumb="${c.id}">${esc(c.name)}</button>`).join('')}</nav>`
+  const folderRow = d => {
+    const n = data.files.filter(f => f.folder === d.id).length + data.folders.filter(x => x.parent === d.id).length
+    return `<div class="fm-row"><button class="fm-main" data-folder="${d.id}"><span class="fm-icon k-folder">${icon('files')}</span><span class="fm-text"><strong>${esc(d.name)}</strong><small>${n} ${n === 1 ? 'item' : 'itens'}</small></span></button><button class="fm-more" data-fmore="${d.id}" aria-label="Opções da pasta">⋯</button></div>`
+  }
+  const fileRow = (f, q) => {
+    const k = fileKind(f)
+    return `<div class="fm-row"><button class="fm-main" data-open="${f.id}"><span class="fm-icon ${k.cls}">${f.thumb ? `<img data-photo="th-${f.id}" alt="">` : k.label}</span><span class="fm-text"><strong>${esc(f.name)}</strong><small>${fmtSize(f.size)} · ${esc(new Date(f.at).toLocaleDateString('pt-PT'))}${f.offline ? ' · ✓ neste aparelho' : ''}${q && f.folder ? ' · ' + esc(folderPath(f.folder)) : ''}</small></span></button><button class="fm-more" data-more="${f.id}" aria-label="Opções do ficheiro">⋯</button></div>`
+  }
+  const empty = !data.files.length && !data.folders.length
+  const listHtml = () => {
+    const { q, folders, files } = cur()
+    if (empty) return `<div class="empty-card"><strong>Ainda não tens ficheiros</strong><p>Guarda aqui o CC, o CV, diplomas… e consulta-os onde estiveres.</p><button id="fmSuggest" class="primary-button">Criar pastas sugeridas</button></div>`
+    return `${folders.map(folderRow).join('')}${files.map(f => fileRow(f, q)).join('')}${!folders.length && !files.length ? `<p class="empty-inline">${q ? 'Nenhum ficheiro com esse nome.' : 'Esta pasta está vazia. Carrega ficheiros ou arrasta-os para aqui.'}</p>` : ''}`
+  }
+  // ---- janelas ----
+  const m = view.fmModal || null
+  const target = m && (m.kind === 'folder' ? data.folders.find(x => x.id === m.id) : data.files.find(x => x.id === m.id))
+  if (m && !target) view.fmModal = null
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function' && typeof navigator.canShare === 'function'
+  const sheet = (title, inner) => `<div class="nt-modal" id="fmModal" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="nt-sheet fm-sheet"><div class="nt-sheet-head"><h2>${esc(title)}</h2><button type="button" id="fmClose" class="nt-close" aria-label="Fechar">✕</button></div>${inner}</div></div>`
+  let modal = ''
+  if (view.fmModal && target) {
+    if (m.kind === 'file') {
+      modal = sheet(target.name, `<p class="hint">${fmtSize(target.size)} · ${esc(new Date(target.at).toLocaleString('pt-PT'))}</p><div class="fm-actions">
+        <button id="fmOpen" class="button-secondary">Abrir</button><button id="fmDownload" class="button-secondary">Descarregar</button>
+        ${canShare ? '<button id="fmShare" class="button-secondary">Partilhar</button>' : ''}
+        <button id="fmRename" class="button-secondary">Renomear</button><button id="fmMove" class="button-secondary">Mover para…</button>
+        <button id="fmOffline" class="button-secondary">${target.offline ? 'Remover deste aparelho' : 'Guardar neste aparelho (offline)'}</button>
+        <button id="fmDelete" class="button-secondary fm-danger">Apagar</button></div>`)
+    } else if (m.kind === 'folder') {
+      modal = sheet(target.name, `<div class="fm-actions"><button id="fmRename" class="button-secondary">Renomear</button><button id="fmDelete" class="button-secondary fm-danger">Apagar pasta</button></div>`)
+    } else if (m.kind === 'move') {
+      const blocked = new Set()
+      if (m.what === 'folder') { blocked.add(m.id); folderDescendants(m.id).forEach(x => blocked.add(x)) }
+      const opts = [{ id: '', label: 'Ficheiros (raiz)' }, ...data.folders.filter(x => !blocked.has(x.id)).map(x => ({ id: x.id, label: folderPath(x.id) })).sort((a, b) => a.label.localeCompare(b.label, 'pt'))]
+      modal = sheet('Mover para…', `<div class="fm-actions">${opts.map(o => `<button class="button-secondary" data-dest="${o.id}">${esc(o.label)}</button>`).join('')}</div>`)
+    } else if (m.kind === 'view') {
+      const k = fileKind(target), body = m.state === 'loading' ? '<p class="hint">A abrir…</p>' : m.state === 'error' ? `<p class="hint">${esc(m.msg || 'Não foi possível abrir.')}</p>`
+        : k.cls === 'k-img' ? `<img class="fm-preview" src="${esc(m.url)}" alt="${esc(target.name)}">`
+        : target.type === 'application/pdf' ? `<iframe class="fm-frame" src="${esc(m.url)}" title="${esc(target.name)}"></iframe>`
+        : m.text != null ? `<pre class="fm-text-view">${esc(m.text)}</pre>` : '<p class="hint">Sem pré-visualização para este tipo de ficheiro. Usa Descarregar.</p>'
+      modal = sheet(target.name, `<div class="fm-viewer">${body}</div>${m.state === 'ready' ? `<div class="fm-actions fm-actions-row"><a class="button-secondary" href="${esc(m.url)}" target="_blank" rel="noopener">Abrir noutro separador</a><a class="button-secondary" href="${esc(m.url)}" download="${esc(target.name)}">Descarregar</a>${canShare ? '<button id="fmShare" class="button-secondary">Partilhar</button>' : ''}</div>` : ''}`)
+    }
+  }
+  const content = `
+    <section class="page-intro"><p class="eyebrow">Os teus documentos</p><h1>Ficheiros</h1><p>Guarda o que precisas de consultar: CC, CV, diplomas… Só tu os vês, depois de entrares na conta.</p></section>
+    <div class="fm-toolbar">
+      <input id="fmSearch" class="nt-search" type="search" placeholder="Pesquisar ficheiros…" value="${esc(F.q)}" autocomplete="off">
+      <button id="fmUpload" class="primary-button" type="button">+ Carregar</button>
+      <button id="fmCamera" class="button-secondary" type="button">📷 Foto</button>
+      <button id="fmNewFolder" class="button-secondary" type="button">+ Pasta</button>
+      <input id="fmFiles" type="file" multiple hidden>
+      <input id="fmCam" type="file" accept="image/*" capture="environment" hidden>
+    </div>
+    ${crumbHtml}
+    <div class="fm-meta"><span class="nt-progress"><i style="width:${pct}%"></i></span><small>${fmtSize(used)} de ${fmtSize(FILES_QUOTA)} usados</small>
+      <select id="fmSort" aria-label="Ordenar por"><option value="name" ${F.sort === 'name' ? 'selected' : ''}>Nome</option><option value="recent" ${F.sort === 'recent' ? 'selected' : ''}>Mais recentes</option><option value="size" ${F.sort === 'size' ? 'selected' : ''}>Tamanho</option></select></div>
+    <p class="hint" id="fmStatus">${user ? '' : 'Sem sessão: entra na conta para usar os ficheiros.'}</p>
+    <div class="fm-list" id="fmList">${listHtml()}</div>
+    <p class="hint">Os ficheiros ficam no teu espaço privado (só acessível com o teu login), mas não estão cifrados com uma chave só tua: evita guardar o que não queres confiar à conta. Não entram no backup.</p>
+    ${modal}`
+  renderShell(content, 'files')
+  document.body.classList.toggle('nt-lock', Boolean(view.fmModal))
+  hydratePhotos()
+  const status = msg => { const el = document.getElementById('fmStatus'); if (el) el.textContent = msg }
+  const paintList = () => { const l = document.getElementById('fmList'); if (l) l.innerHTML = listHtml(); hydratePhotos() }
+  const closeModal = () => { if (view.fmModal && view.fmModal.url) URL.revokeObjectURL(view.fmModal.url); view.fmModal = null; renderFiles() }
+  on('fmClose', 'click', closeModal)
+  const modalEl = document.getElementById('fmModal')
+  if (modalEl) modalEl.addEventListener('mousedown', e => { if (e.target.id === 'fmModal') closeModal() })
+
+  on('fmSearch', 'input', e => { F.q = e.target.value; paintList() })
+  on('fmSort', 'change', e => { F.sort = e.target.value; renderFiles() })
+  on('fmUpload', 'click', () => document.getElementById('fmFiles').click())
+  on('fmCamera', 'click', () => document.getElementById('fmCam').click())
+  const doUpload = async list => {
+    if (!list || !list.length) return
+    const { ok, errs } = await uploadFiles(list, status)
+    renderFiles()
+    const msg = [ok ? `${ok} ficheiro${ok === 1 ? '' : 's'} guardado${ok === 1 ? '' : 's'}.` : '', ...errs].filter(Boolean).join(' ')
+    const el = document.getElementById('fmStatus'); if (el) el.textContent = msg
+  }
+  on('fmFiles', 'change', e => { const l = [...e.target.files]; e.target.value = ''; doUpload(l) })
+  on('fmCam', 'change', e => { const l = [...e.target.files]; e.target.value = ''; doUpload(l) })
+  const main = document.querySelector('main.screen')
+  if (main && !view.fmModal) {
+    let depth = 0
+    main.addEventListener('dragenter', e => { if (e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files')) { depth++; main.classList.add('fm-drop') } })
+    main.addEventListener('dragleave', () => { depth = Math.max(0, depth - 1); if (!depth) main.classList.remove('fm-drop') })
+    main.addEventListener('dragover', e => { if (e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files')) e.preventDefault() })
+    main.addEventListener('drop', e => { e.preventDefault(); depth = 0; main.classList.remove('fm-drop'); if (e.dataTransfer && e.dataTransfer.files.length) doUpload([...e.dataTransfer.files]) })
+  }
+  on('fmNewFolder', 'click', () => {
+    const name = (prompt('Nome da pasta:', '') || '').trim()
+    if (!name) return
+    data.folders.push({ id: uid(), name, parent: F.folder }); save(); renderFiles()
+  })
+  on('fmSuggest', 'click', () => { FM_SUGGESTED.forEach(name => data.folders.push({ id: uid(), name, parent: null })); save(); renderFiles() })
+  $app.querySelectorAll('[data-crumb]').forEach(b => b.addEventListener('click', () => { F.folder = b.dataset.crumb || null; F.q = ''; renderFiles() }))
+  on('fmList', 'click', e => {
+    const t = e.target.closest('[data-folder], [data-open], [data-more], [data-fmore]')
+    if (!t) return
+    if (t.dataset.folder) { F.folder = t.dataset.folder; F.q = ''; return renderFiles() }
+    if (t.dataset.more) { view.fmModal = { kind: 'file', id: t.dataset.more }; return renderFiles() }
+    if (t.dataset.fmore) { view.fmModal = { kind: 'folder', id: t.dataset.fmore }; return renderFiles() }
+    if (t.dataset.open) openViewer(data.files.find(x => x.id === t.dataset.open))
+  })
+  if (!view.fmModal || !target) return
+  // ---- ações da janela ----
+  const ctx2 = view.fmModal
+  const fileObj = ctx2.kind === 'file' || ctx2.kind === 'view' ? target : null
+  on('fmOpen', 'click', () => openViewer(fileObj))
+  on('fmDownload', 'click', async () => {
+    try {
+      const blob = new Blob([await getFileBlob(fileObj)], { type: fileObj.type })
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileObj.name
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000)
+    } catch (err) { alert(err.message) }
+  })
+  on('fmShare', 'click', async () => {
+    try {
+      const file = new File([await getFileBlob(fileObj)], fileObj.name, { type: fileObj.type })
+      if (navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: fileObj.name })
+      else alert('Este aparelho não permite partilhar este ficheiro.')
+    } catch (err) { if (err && err.name !== 'AbortError') alert('Não consegui partilhar o ficheiro.') }
+  })
+  on('fmRename', 'click', () => {
+    const t0 = ctx2.kind === 'folder' ? target : fileObj
+    const name = (prompt('Novo nome:', t0.name) || '').trim()
+    if (!name) return
+    t0.name = name; save(); closeModal()
+  })
+  on('fmMove', 'click', () => { view.fmModal = { kind: 'move', what: 'file', id: ctx2.id }; renderFiles() })
+  on('fmOffline', 'click', async () => {
+    try {
+      if (fileObj.offline) { await idb('readwrite', s => s.delete('file:' + fileObj.id)); fileObj.offline = false }
+      else { const blob = await getFileBlob(fileObj); await idb('readwrite', s => s.put(new Blob([blob], { type: fileObj.type }), 'file:' + fileObj.id)); fileObj.offline = true }
+      save(); renderFiles()
+    } catch (err) { alert(err.message || 'Não consegui guardar o ficheiro neste aparelho.') }
+  })
+  on('fmDelete', 'click', async () => {
+    if (ctx2.kind === 'folder') {
+      const ids = [ctx2.id, ...folderDescendants(ctx2.id)], list = data.files.filter(f => ids.includes(f.folder))
+      if (!confirm(`Apagar a pasta "${target.name}"${list.length ? ` e os ${list.length} ficheiro(s) lá dentro` : ''}?`)) return
+      data.folders = data.folders.filter(x => !ids.includes(x.id)); data.files = data.files.filter(f => !ids.includes(f.folder))
+      if (ids.includes(F.folder)) F.folder = null
+      view.fmModal = null; save(); renderFiles(); await removeFileBlobs(list)
+    } else {
+      if (!confirm(`Apagar "${fileObj.name}"? Não dá para desfazer.`)) return
+      data.files = data.files.filter(f => f.id !== fileObj.id)
+      view.fmModal = null; save(); renderFiles(); await removeFileBlobs([fileObj])
+    }
+  })
+  $app.querySelectorAll('[data-dest]').forEach(b => b.addEventListener('click', () => {
+    const dest = b.dataset.dest || null
+    if (ctx2.what === 'folder') target.parent = dest; else target.folder = dest
+    view.fmModal = null; save(); renderFiles()
+  }))
+}
+async function openViewer(f) {
+  if (!f) return
+  if (view.fmModal && view.fmModal.url) URL.revokeObjectURL(view.fmModal.url)
+  view.fmModal = { kind: 'view', id: f.id, state: 'loading' }
+  renderFiles()
+  try {
+    const blob = new Blob([await getFileBlob(f)], { type: f.type })
+    const text = f.type.startsWith('text/') && blob.size < 400000 ? await blob.text() : null
+    if (!view.fmModal || view.fmModal.id !== f.id) return
+    view.fmModal = { kind: 'view', id: f.id, state: 'ready', url: URL.createObjectURL(blob), text }
+  } catch (err) {
+    if (!view.fmModal || view.fmModal.id !== f.id) return
+    view.fmModal = { kind: 'view', id: f.id, state: 'error', msg: err.message }
+  }
+  if (view.page === 'files') renderFiles()
+}
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || view.page !== 'files' || !view.fmModal) return
+  if (view.fmModal.url) URL.revokeObjectURL(view.fmModal.url)
+  view.fmModal = null; renderFiles()
+})
 
 function renderProfile() {
   const ownedCards = data.binders.flatMap(b => b.pages.flatMap(p =>
@@ -584,6 +859,7 @@ function render() {
   if (view.page === 'binders') return renderBinders()
   if (view.page === 'binder') return renderBinder()
   if (view.page === 'link') return renderLink()
+  if (view.page === 'files') return renderFiles()
   if (['pokemon', 'team', 'teamEdit', 'rate'].includes(view.page)) return pk.render(view.page)
   if (view.page === 'value') return renderValue()
   if (view.page === 'profile') return renderProfile()
