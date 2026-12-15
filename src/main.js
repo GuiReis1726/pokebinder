@@ -2,6 +2,7 @@ import './style.css'
 import { sb } from './supabase.js'
 import { SUPABASE_URL } from './config.js'
 import { createPokemon, defaultAspects } from './pokemon.js'
+import { createPessoal } from './pessoal.js'
 
 const API = 'https://api.tcgdex.net/v2'
 const KEY = 'pokebinder-v2'
@@ -42,6 +43,10 @@ function normalize(d) {
   d.aspects ||= defaultAspects()
   d.files ||= []
   d.folders ||= []
+  d.goals ||= []
+  d.stuff ||= { cats: [] }
+  d.yearly ||= []
+  d.trips ||= []
   return d
 }
 function load() {
@@ -84,7 +89,9 @@ const icon = name => ({
   sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>',
   moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13z"/></svg>',
   bell: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>',
-  plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
+  plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  info: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>',
+  target: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg>'
 })[name]
 
 function renderShell(content, active) {
@@ -99,8 +106,8 @@ function renderShell(content, active) {
     </header>
     <main class="screen page-${view.page}">${content}</main>
     <nav class="bottom-nav" aria-label="Navegação principal">
-      <button data-tab="calendar" class="${active === 'calendar' ? 'active' : ''}">${icon('calendar')}<span>Calendário</span></button>
-      <button data-tab="notes" class="${active === 'notes' ? 'active' : ''}">${icon('notes')}<span>Notas</span></button>
+      <button data-tab="info" class="${['info', 'calendar', 'notes'].includes(active) ? 'active' : ''}">${icon('info')}<span>Informação</span></button>
+      <button data-tab="pessoal" class="${active === 'pessoal' ? 'active' : ''}">${icon('target')}<span>Pessoal</span></button>
       <button data-tab="dashboard" class="home-tab ${active === 'dashboard' ? 'active' : ''}">${icon('home')}<span>Início</span></button>
       <button data-tab="pokemon" class="${active === 'binders' || active === 'pokemon' ? 'active' : ''}">${icon('staraptor')}<span>Pokémon</span></button>
       <button data-tab="files" class="${active === 'files' ? 'active' : ''}">${icon('files')}<span>Ficheiros</span></button>
@@ -854,6 +861,8 @@ function addItem(b, item) {
 /* ---------- ecrãs ---------- */
 function render() {
   document.body.classList.remove('nt-lock')
+  if (view.page === 'info') return renderInfo()
+  if (view.page === 'pessoal') return ps.render()
   if (view.page === 'calendar') return renderCalendar()
   if (view.page === 'notes') return renderNotes()
   if (view.page === 'binders') return renderBinders()
@@ -900,7 +909,7 @@ function renderDashboard() {
   const upcoming = [
     ...data.events.filter(event => event.date >= today()).map(event => ({ ...event, kind: 'event' })),
     ...data.notes.filter(note => !note.done && note.dueDate && note.dueDate >= today()).map(note => ({ ...note, title: noteTitle(note), date: note.dueDate, kind: 'note' }))
-  ].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5)
+  ].sort((a, b) => (a.date + ' ' + (a.time || '00:00')).localeCompare(b.date + ' ' + (b.time || '00:00'))).slice(0, 5)
   const activeNotes = data.notes.filter(note => !note.done)
   const firstName = new Intl.DateTimeFormat('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' }).format(date)
   const content = `
@@ -912,9 +921,9 @@ function renderDashboard() {
     <section class="section-block">
       <div class="section-heading"><div><p class="eyebrow">Centro de notificações</p><h2>A seguir</h2></div><button class="text-button" id="openCalendar">Ver calendário →</button></div>
       ${upcoming.length ? `<div class="notification-list">${upcoming.map(event => `
-        <article class="notification-card">
-          <span class="notification-mark" style="--category-color:${categoryColor(event.category)}">${icon('bell')}</span>
-          <div class="notification-copy"><strong>${esc(event.title)}</strong><small>${event.kind === 'note' ? 'Lembrete' : 'Marcação'} · ${formatDate(event.date)}${event.date === today() ? ' · Hoje' : ''}</small></div>
+        <article class="notification-card kind-${event.kind}">
+          <span class="notification-mark" style="--category-color:${categoryColor(event.category)}">${icon(event.kind === 'note' ? 'notes' : 'calendar')}</span>
+          <div class="notification-copy"><strong>${esc(event.title)}</strong><small><b class="kind-tag kind-${event.kind}">${event.kind === 'note' ? 'Nota' : 'Marcação'}</b> · ${formatDate(event.date)}${event.time ? ' · ' + esc(event.time) : ''}${event.date === today() ? ' · Hoje' : ''}</small></div>
           <span class="category-pill" style="--category-color:${categoryColor(event.category)}">${esc(event.category)}</span>
         </article>`).join('')}</div>` : `<div class="empty-card"><span class="empty-icon">${icon('calendar')}</span><strong>Agenda tranquila</strong><p>Os teus próximos eventos aparecem aqui.</p><button class="button-secondary" id="addFirstEvent">Adicionar uma data</button></div>`}
     </section>
@@ -945,14 +954,38 @@ function renderDashboard() {
 
 const noteItems = note => (Array.isArray(note.items) ? note.items : [])
 const noteText = note => `${noteTitle(note)} ${String(noteBody(note)).replace(/<[^>]*>/g, ' ')} ${noteItems(note).map(i => i.text).join(' ')}`.toLowerCase()
+const parseMoney = v => { const t = String(v ?? '').replace(/\s|€/g, '').replace(',', '.'); const n = Number(t); return t !== '' && Number.isFinite(n) ? n : NaN }
+function noteMoney(note) {
+  if (!note.valueMode) return null
+  const items = noteItems(note)
+  const add = list => list.reduce((n, i) => n + (Number(i.price) || 0), 0)
+  const marked = add(items.filter(i => i.done)), planned = add(items)
+  const total = Number(note.budget) > 0 ? Number(note.budget) : null
+  return { marked, planned, total, left: total != null ? total - marked : null }
+}
+function moneyHtml(note) {
+  const m = noteMoney(note)
+  if (!m || !noteItems(note).length) return ''
+  const down = note.valueMode === 'down'
+  const over = down && m.left != null && m.left < 0
+  const base = down ? m.total : (m.total != null ? m.total : m.planned)
+  const pct = base > 0 ? Math.min(100, Math.round((m.marked / base) * 100)) : 0
+  const head = down
+    ? (m.total == null ? `Gasto: ${eur(m.marked)}` : over ? `Passaste ${eur(-m.left)}` : `Restam ${eur(m.left)}`)
+    : `Marcado: ${eur(m.marked)}`
+  const sub = down
+    ? (m.total == null ? 'Define um total (✎ editar) para ver o que resta' : `${eur(m.marked)} gastos de ${eur(m.total)}`)
+    : `de ${eur(base)}${m.total == null ? ' previstos' : ''}`
+  return `<div class="nt-money ${over ? 'is-over' : ''}"><strong>${head}</strong><small>${sub}</small><span class="nt-progress"><i style="width:${pct}%"></i></span></div>`
+}
 function checklistHtml(note, attr = 'data-item', limit = 0) {
   const items = noteItems(note)
   if (!items.length) return ''
   const done = items.filter(i => i.done).length
   const shown = limit ? items.slice(0, limit) : items
-  return `<div class="nt-checklist">
+  return `<div class="nt-checklist">${moneyHtml(note)}
     <div class="nt-progress-row"><span class="nt-progress"><i style="width:${Math.round(done / items.length * 100)}%"></i></span><small>${done}/${items.length}</small></div>
-    <ul>${shown.map(it => `<li class="${it.done ? 'done' : ''}"><label><input type="checkbox" ${attr}="${note.id}:${it.id}" ${it.done ? 'checked' : ''}><span class="nt-box" aria-hidden="true"></span><span class="nt-text">${esc(it.text)}</span></label></li>`).join('')}</ul>
+    <ul>${shown.map(it => `<li class="${it.done ? 'done' : ''}"><label><input type="checkbox" ${attr}="${note.id}:${it.id}" ${it.done ? 'checked' : ''}><span class="nt-box" aria-hidden="true"></span><span class="nt-text">${esc(it.text)}</span>${note.valueMode && it.price != null && it.price !== '' ? `<span class="nt-price">${eur(it.price)}</span>` : ''}</label></li>`).join('')}</ul>
     ${limit && items.length > limit ? `<small class="nt-more">+${items.length - limit} itens</small>` : ''}
     ${!limit && done ? `<button class="text-button" data-clear-done="${note.id}">Limpar feitos</button>` : ''}
   </div>`
@@ -1018,6 +1051,16 @@ function renderNotes() {
             <label for="newItemText">Lista de tarefas <small>(opcional, com caixas para marcar)</small></label>
             <ul id="draftItems" class="draft-items"></ul>
             <div class="check-add"><input id="newItemText" type="text" placeholder="Novo item e Enter (podes colar várias linhas)" autocomplete="off"><button type="button" id="addItem" class="button-secondary" aria-label="Adicionar item">+</button></div>
+            <div class="nt-money-edit">
+              <label for="noteValueMode">Valores <small>(opcional)</small></label>
+              <select id="noteValueMode" name="valueMode" aria-label="Valores na lista">
+                <option value="">Sem valores</option>
+                <option value="down" ${editing && editing.valueMode === 'down' ? 'selected' : ''}>Descontar de um total (o que resta)</option>
+                <option value="up" ${editing && editing.valueMode === 'up' ? 'selected' : ''}>Somar o que vou marcando</option>
+              </select>
+              <div id="noteBudgetWrap"><label for="noteBudget">Total em € <small>(podes mudá-lo quando quiseres)</small></label>
+                <input id="noteBudget" name="budget" inputmode="decimal" placeholder="Ex.: 100" value="${editing && editing.budget ? esc(String(editing.budget).replace('.', ',')) : ''}"></div>
+            </div>
           </div>
           <div class="note-form-options">
             <label for="noteCategory">Categoria</label>
@@ -1069,13 +1112,14 @@ function renderNotes() {
   const editor = document.getElementById('noteBody')
   if (editing) editor.innerHTML = noteBodyMarkup(editing)
   let draft = noteItems(editing || {}).map(i => ({ ...i }))
+  let ntMode = editing ? editing.valueMode || '' : ''
   const paintDraft = () => {
     document.getElementById('draftItems').innerHTML = draft.map((it, i) => `<li data-i="${i}">
       <input type="checkbox" class="draft-done" ${it.done ? 'checked' : ''} aria-label="Feito">
       <input type="text" class="draft-text" value="${esc(it.text)}" aria-label="Texto do item">
       <button type="button" data-up aria-label="Subir" ${i === 0 ? 'disabled' : ''}>↑</button>
       <button type="button" data-down aria-label="Descer" ${i === draft.length - 1 ? 'disabled' : ''}>↓</button>
-      <button type="button" data-rm aria-label="Remover">✕</button></li>`).join('')
+      <button type="button" data-rm aria-label="Remover">✕</button>${ntMode ? `<input type="text" inputmode="decimal" class="draft-price" value="${it.price != null ? esc(String(it.price).replace('.', ',')) : ''}" placeholder="Preço em €" aria-label="Preço do item">` : ''}</li>`).join('')
   }
   const addItems = text => {
     const lines = String(text).split(/\r?\n/).map(l => l.replace(/^\s*(?:[-*•]|\d+[.)]|\[[ xX]?\])\s*/, '').trim()).filter(Boolean)
@@ -1084,6 +1128,9 @@ function renderNotes() {
     paintDraft()
   }
   paintDraft()
+  const modeSel = document.getElementById('noteValueMode'), budgetWrap = document.getElementById('noteBudgetWrap')
+  budgetWrap.hidden = !ntMode
+  modeSel.addEventListener('change', () => { ntMode = modeSel.value; budgetWrap.hidden = !ntMode; paintDraft() })
   const newItem = document.getElementById('newItemText')
   newItem.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addItems(newItem.value); newItem.value = ''; newItem.focus() } })
   newItem.addEventListener('paste', e => {
@@ -1092,7 +1139,11 @@ function renderNotes() {
   })
   on('addItem', 'click', () => { addItems(newItem.value); newItem.value = ''; newItem.focus() })
   const list = document.getElementById('draftItems')
-  list.addEventListener('input', e => { const li = e.target.closest('li'); if (li && e.target.classList.contains('draft-text')) draft[Number(li.dataset.i)].text = e.target.value })
+  list.addEventListener('input', e => {
+    const li = e.target.closest('li'); if (!li) return
+    if (e.target.classList.contains('draft-text')) draft[Number(li.dataset.i)].text = e.target.value
+    if (e.target.classList.contains('draft-price')) { const it = draft[Number(li.dataset.i)], v = parseMoney(e.target.value); if (Number.isFinite(v)) it.price = v; else delete it.price }
+  })
   list.addEventListener('change', e => { const li = e.target.closest('li'); if (li && e.target.classList.contains('draft-done')) draft[Number(li.dataset.i)].done = e.target.checked })
   list.addEventListener('click', e => {
     const li = e.target.closest('li'), b = e.target.closest('button'); if (!li || !b) return
@@ -1109,10 +1160,12 @@ function renderNotes() {
     if (!title) return
     if (newItem.value.trim()) addItems(newItem.value) // item que ficou escrito e sem Enter
     const body = sanitizeNoteHtml(editor.innerHTML || '')
-    const items = draft.map(i => ({ id: i.id, text: String(i.text).trim(), done: Boolean(i.done) })).filter(i => i.text)
+    const items = draft.map(i => ({ id: i.id, text: String(i.text).trim(), done: Boolean(i.done), ...(Number.isFinite(i.price) ? { price: i.price } : {}) })).filter(i => i.text)
     const fields = { title, body, bodyFormat: 'html', category: String(form.get('category')), dueDate: String(form.get('dueDate') || '') }
+    const valueMode = String(form.get('valueMode') || '')
+    if (valueMode) { fields.valueMode = valueMode; const bud = parseMoney(form.get('budget')); fields.budget = bud > 0 ? bud : 0 }
     if (editing) {
-      Object.assign(editing, fields); delete editing.text
+      Object.assign(editing, fields); delete editing.text; if (!fields.valueMode) { delete editing.valueMode; delete editing.budget }
       if (items.length) editing.items = items; else delete editing.items
     } else {
       data.notes.unshift({ id: uid(), ...fields, done: false, ...(items.length ? { items } : {}) })
@@ -1153,9 +1206,9 @@ function renderCalendar() {
     </button>`)
   }
   while (cells.length % 7) cells.push('<span class="calendar-day outside"></span>')
-  const selectedEvents = data.events.filter(event => event.date === view.selectedDate && (view.categoryFilter === 'all' || event.category === view.categoryFilter))
+  const selectedEvents = data.events.filter(event => event.date === view.selectedDate && (view.categoryFilter === 'all' || event.category === view.categoryFilter)).sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'))
   const upcoming = data.events.filter(event => event.date >= today() && (view.categoryFilter === 'all' || event.category === view.categoryFilter))
-    .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 8)
+    .sort((a, b) => (a.date + ' ' + (a.time || '00:00')).localeCompare(b.date + ' ' + (b.time || '00:00'))).slice(0, 8)
   const content = `
     <section class="page-intro"><p class="eyebrow">Organiza o teu tempo</p><h1>Calendário</h1><p>Datas importantes, planos e tudo o que vem a seguir.</p></section>
     <section class="calendar-card">
@@ -1170,6 +1223,7 @@ function renderCalendar() {
         <input name="title" placeholder="O que tens marcado?" required maxlength="100" aria-label="Título da marcação">
         <div class="form-row"><input name="date" type="date" value="${view.selectedDate}" required aria-label="Data">
           <select name="category" aria-label="Categoria">${categoryOptions(data.categories[0])}</select></div>
+        <label class="time-field"><span>Hora (opcional)</span><input name="time" type="time"></label>
         <button class="primary-button">Adicionar à agenda <span>+</span></button>
       </form>
       <details class="category-manager"><summary>Gerir categorias</summary><form id="newCategory" class="category-form"><input name="name" placeholder="Nova categoria" maxlength="24" required><button class="button-secondary">Adicionar</button></form></details>
@@ -1180,9 +1234,9 @@ function renderCalendar() {
       </div>
       <div class="event-list">${upcoming.length ? upcoming.map(event => `
         <article class="event-card"><span class="event-date"><strong>${dateOf(event.date).getDate()}</strong><small>${dateOf(event.date).toLocaleDateString('pt-PT', { month: 'short' })}</small></span>
-          <div class="event-details"><strong>${esc(event.title)}</strong><small><i style="--category-color:${categoryColor(event.category)}"></i>${esc(event.category)}${event.date === today() ? ' · Hoje' : ''}</small></div>
+          <div class="event-details"><strong>${esc(event.title)}</strong><small><i style="--category-color:${categoryColor(event.category)}"></i>${event.time ? esc(event.time) + ' · ' : ''}${esc(event.category)}${event.date === today() ? ' · Hoje' : ''}</small></div>
           <button class="note-delete" data-event-delete="${event.id}" aria-label="Apagar marcação">×</button></article>`).join('') : '<p class="empty-inline">Ainda não há marcações nesta categoria.</p>'}</div>
-      ${selectedEvents.length ? `<div class="selected-day"><h3>Selecionado: ${formatDate(view.selectedDate)}</h3>${selectedEvents.map(event => `<p><span style="--category-color:${categoryColor(event.category)}"></span>${esc(event.title)} <small>${esc(event.category)}</small><button data-event-delete="${event.id}" aria-label="Apagar marcação">×</button></p>`).join('')}</div>` : ''}
+      ${selectedEvents.length ? `<div class="selected-day"><h3>Selecionado: ${formatDate(view.selectedDate)}</h3>${selectedEvents.map(event => `<p><span style="--category-color:${categoryColor(event.category)}"></span>${event.time ? '<b class="ev-time">' + esc(event.time) + '</b> ' : ''}${esc(event.title)} <small>${esc(event.category)}</small><button data-event-delete="${event.id}" aria-label="Apagar marcação">×</button></p>`).join('')}</div>` : ''}
     </section>`
   renderShell(content, 'calendar')
 
@@ -1198,7 +1252,7 @@ function renderCalendar() {
     const form = new FormData(e.target)
     const title = String(form.get('title')).trim()
     if (!title) return
-    data.events.push({ id: uid(), title, date: String(form.get('date')), category: String(form.get('category')) })
+    data.events.push({ id: uid(), title, date: String(form.get('date')), category: String(form.get('category')), time: String(form.get('time') || '') })
     view.selectedDate = String(form.get('date'))
     save(); renderCalendar()
   })
@@ -2054,6 +2108,15 @@ function mergeSeed(pc, seed) {
   pc.version = seed.version
 }
 
+const ps = createPessoal({ getData: () => data, save, renderShell, esc, uid, view, render })
+function renderInfo() {
+  const card = (page, ic, title, sub) => `<button class="hub-card" data-go="${page}"><span class="hub-icon">${icon(ic)}</span><span class="hub-text"><strong>${title}</strong><small>${sub}</small></span><span class="hub-arrow">→</span></button>`
+  const events = data.events.filter(e => e.date >= today()).length
+  const notes = data.notes.filter(n => !n.done).length
+  renderShell(`<div class="pk"><section class="page-intro"><p class="eyebrow">Organiza o teu dia</p><h1>Informação</h1><p>Calendário e notas num só lugar.</p></section>
+    <div class="hub-list">${card('calendar', 'calendar', 'Calendário', events + (events === 1 ? ' marcação por vir' : ' marcações por vir'))}${card('notes', 'notes', 'Notas', notes + (notes === 1 ? ' nota por fazer' : ' notas por fazer'))}</div></div>`, 'info')
+  $app.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { view.page = b.dataset.go; render() }))
+}
 const pk = createPokemon({ getData: () => data, save, renderShell, on, esc, uid, icon, view, render, root: () => $app, go: page => { view.page = page; render() } })
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register(`${BASE}sw.js`).catch(() => {})
 boot()
