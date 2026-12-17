@@ -131,12 +131,112 @@ export function createPokemon(ctx) {
       .filter(g => g.games.length)
     const row = g => {
       const t = d.teams[g.id] || []
-      return `<button class="team-row" data-game="${g.id}"><span class="team-name">${esc(g.name)}</span><span class="mini-row">${[0, 1, 2, 3, 4, 5].map(i => t[i] ? sprite(t[i], 'mini') : '<span class="mini empty"></span>').join('')}</span></button>`
+      return `<button class="team-row" data-game="${g.id}"><span class="team-name">${esc(g.name)}${(d.gameInfo && d.gameInfo[g.id] && d.gameInfo[g.id].done) ? ' <small class="team-done">✓ Completo</small>' : ''}</span><span class="mini-row">${[0, 1, 2, 3, 4, 5].map(i => t[i] ? sprite(t[i], 'mini') : '<span class="mini empty"></span>').join('')}</span></button>`
     }
     renderShell(`<div class="pk">${back('backHub', 'Pokémon')}${intro('As tuas equipas', 'Equipa favorita', 'Escolhe os teus 6 Pokémon de cada jogo.')}
       ${groups.map(g => `<section class="section-block"><p class="eyebrow">${g.title}</p>${g.games.map(row).join('')}</section>`).join('')}</div>`, 'pokemon')
     on('backHub', 'click', () => go('pokemon'))
     root().querySelectorAll('[data-game]').forEach(b => b.addEventListener('click', () => { Object.assign(S(), { gameId: b.dataset.game, slot: null, search: '', gen: 0, limit: 60 }); go('teamEdit') }))
+  }
+
+  // ---------- dados de cada Pokémon da equipa e de cada jogo ----------
+  const NATURES = ['Hardy', 'Lonely', 'Brave', 'Adamant', 'Naughty', 'Bold', 'Docile', 'Relaxed', 'Impish', 'Lax', 'Timid', 'Hasty', 'Serious', 'Jolly', 'Naive', 'Modest', 'Mild', 'Quiet', 'Bashful', 'Rash', 'Calm', 'Gentle', 'Sassy', 'Careful', 'Quirky']
+  // Os dados ficam à parte das equipas (d.teamInfo e d.gameInfo): as equipas antigas continuam iguais.
+  const hasData = e => Boolean(e && (e.nick || e.level || e.ability || e.nature || e.item || e.shiny || e.notes || (e.moves || []).some(Boolean)))
+  const teamInfoOf = gameId => { const d = D(); d.teamInfo ||= {}; return (d.teamInfo[gameId] ||= {}) }
+  const infoOf = (gameId, i) => { const e = ((D().teamInfo || {})[gameId] || {})[i], id = (D().teams[gameId] || [])[i]; return e && id && e.pid === id && hasData(e) ? e : null }
+  const dropInfo = (gameId, i) => { const x = (D().teamInfo || {})[gameId]; if (x) delete x[i] }
+  const entryFor = (gameId, i, pid) => { const x = teamInfoOf(gameId); if (!x[i] || x[i].pid !== pid) x[i] = { pid, moves: ['', '', '', ''] }; x[i].moves ||= ['', '', '', '']; return x[i] }
+  const readGame = gameId => (D().gameInfo || {})[gameId] || {}
+  const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+  // habilidades e golpes de cada Pokémon (PokéAPI), só para sugerir ao escrever
+  const pokeInfo = new Map()
+  async function loadPokeInfo(id) {
+    if (pokeInfo.has(id)) return pokeInfo.get(id)
+    const pretty = x => x.split('-').map(w => (w ? w[0].toUpperCase() + w.slice(1) : w)).join(' ')
+    try {
+      const r = await fetch(`https://pokeapi.co/api/v2/pokemon/${id}`)
+      if (r.ok) {
+        const j = await r.json()
+        const info = { abilities: j.abilities.map(a => pretty(a.ability.name)), moves: j.moves.map(m => pretty(m.move.name)).sort() }
+        pokeInfo.set(id, info); return info
+      }
+    } catch {}
+    return { abilities: [], moves: [] }
+  }
+  function detailHtml(gameId, i, pid) {
+    const e = infoOf(gameId, i) || { moves: [] }, mv = k => esc((e.moves || [])[k] || '')
+    return `<section class="tm-detail"><div class="tm-head">${sprite(pid, 'mini')}<div><p class="eyebrow">Posição ${i + 1}</p><h2>${esc(nameOf(pid))}</h2></div><button id="tmSwap" class="button-secondary">Trocar Pokémon</button></div>
+      <div class="tm-grid">
+        <label>Alcunha<input class="pk-input" data-f="nick" maxlength="24" value="${esc(e.nick || '')}"></label>
+        <label>Nível<input class="pk-input" data-f="level" type="number" inputmode="numeric" min="1" max="100" value="${e.level || ''}"></label>
+        <label>Habilidade<input class="pk-input" data-f="ability" list="tmAbilities" maxlength="30" value="${esc(e.ability || '')}"></label>
+        <label>Natureza<input class="pk-input" data-f="nature" list="tmNatures" maxlength="20" value="${esc(e.nature || '')}"></label>
+        <label class="tm-wide">Item<input class="pk-input" data-f="item" maxlength="30" value="${esc(e.item || '')}"></label>
+      </div>
+      <p class="eyebrow">Golpes</p>
+      <div class="tm-grid">${[0, 1, 2, 3].map(k => `<input class="pk-input" data-m="${k}" list="tmMoves" maxlength="30" placeholder="Golpe ${k + 1}" aria-label="Golpe ${k + 1}" value="${mv(k)}">`).join('')}</div>
+      <label class="only"><input type="checkbox" data-f="shiny" ${e.shiny ? 'checked' : ''}> ✨ Shiny</label>
+      <label>Notas<textarea class="pk-input" data-f="notes" rows="3" maxlength="500" placeholder="Onde o apanhaste, o que teve de especial…">${esc(e.notes || '')}</textarea></label>
+      <datalist id="tmAbilities"></datalist><datalist id="tmMoves"></datalist><datalist id="tmNatures">${NATURES.map(n => `<option value="${n}">`).join('')}</datalist>
+      <button id="tmClose" class="button-secondary">Fechar</button></section>`
+  }
+  function bindDetail(gameId, i, t) {
+    const s = S(), pid = t[i], box = document.querySelector('.tm-detail')
+    if (!box) return
+    const onEdit = e => {
+      const el = e.target, f = el.dataset.f, m = el.dataset.m
+      if (f == null && m == null) return
+      const x = entryFor(gameId, i, pid)
+      if (m != null) x.moves[Number(m)] = el.value.trim()
+      else if (f === 'level') {
+        const n = Math.round(Number(el.value)); x.level = Number.isFinite(n) && n > 0 ? Math.min(100, n) : ''
+        const slot = document.querySelector(`.slot[data-slot="${i}"]`)
+        if (slot) {
+          let lv = slot.querySelector('.slot-lv')
+          if (x.level) { if (!lv) { lv = document.createElement('small'); lv.className = 'slot-lv'; slot.querySelector('.slot-name').after(lv) } lv.textContent = `Nv. ${x.level}` } else if (lv) lv.remove()
+        }
+      } else if (f === 'shiny') x.shiny = el.checked
+      else x[f] = el.value.trim()
+      if (!hasData(x)) delete teamInfoOf(gameId)[i]
+      save()
+    }
+    box.addEventListener('input', onEdit); box.addEventListener('change', onEdit)
+    on('tmSwap', 'click', () => { s.pick = true; ctx.render() })
+    on('tmClose', 'click', () => { s.slot = null; s.pick = false; ctx.render() })
+    loadPokeInfo(pid).then(inf => {
+      if (!document.body.contains(box)) return
+      document.getElementById('tmAbilities').innerHTML = inf.abilities.map(a => `<option value="${esc(a)}">`).join('')
+      document.getElementById('tmMoves').innerHTML = inf.moves.map(a => `<option value="${esc(a)}">`).join('')
+    })
+    if (s.scroll) { s.scroll = false; setTimeout(() => { if (box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'start' }) }, 50) }
+  }
+  function gameInfoHtml(gameId) {
+    const g = readGame(gameId)
+    return `<details class="tm-game" ${g.done || g.hours || g.notes ? 'open' : ''}><summary>Dados do jogo</summary>
+      <label class="only"><input type="checkbox" data-g="done" ${g.done ? 'checked' : ''}> Jogo completado</label>
+      <div class="tm-grid">
+        <label>Data em que completaste<input class="pk-input" type="date" data-g="doneAt" value="${esc(g.doneAt || '')}"></label>
+        <label>Horas de jogo<input class="pk-input" type="number" inputmode="numeric" min="0" max="9999" data-g="hours" value="${g.hours || ''}"></label>
+      </div>
+      <label>Notas do jogo<textarea class="pk-input" data-g="notes" rows="3" maxlength="800" placeholder="Versão, dificuldade, momentos marcantes…">${esc(g.notes || '')}</textarea></label></details>`
+  }
+  function bindGameInfo(gameId) {
+    const box = document.querySelector('.tm-game')
+    if (!box) return
+    const onEdit = e => {
+      const k = e.target.dataset.g
+      if (!k) return
+      const d = D(); d.gameInfo ||= {}
+      const g = (d.gameInfo[gameId] ||= {})
+      if (k === 'done') {
+        g.done = e.target.checked
+        if (g.done && !g.doneAt) { g.doneAt = todayIso(); const di = box.querySelector('[data-g="doneAt"]'); if (di) di.value = g.doneAt }
+      } else if (k === 'hours') { const n = Math.round(Number(e.target.value)); g.hours = n > 0 ? n : '' }
+      else g[k] = e.target.value
+      save()
+    }
+    box.addEventListener('input', onEdit); box.addEventListener('change', onEdit)
   }
 
   function renderTeamEdit() {
@@ -145,21 +245,32 @@ export function createPokemon(ctx) {
     if (!game) return go('team')
     const t = teamOf(game.id)
     const slots = t.map((id, i) => `<div class="slot ${s.slot === i ? 'sel' : ''}" data-slot="${i}">
-        ${id ? `${art(id, 'slot-art')}<span class="slot-name">${esc(nameOf(id))}</span><button class="slot-x" data-clear="${i}" aria-label="Tirar">✕</button>` : '<span class="slot-plus">+</span><span class="slot-name muted">Escolher</span>'}</div>`).join('')
+        ${id ? `${art(id, 'slot-art')}<span class="slot-name">${esc(nameOf(id))}</span>${infoOf(game.id, i) && infoOf(game.id, i).level ? `<small class="slot-lv">Nv. ${infoOf(game.id, i).level}</small>` : ''}<button class="slot-x" data-clear="${i}" aria-label="Tirar">✕</button>` : '<span class="slot-plus">+</span><span class="slot-name muted">Escolher</span>'}</div>`).join('')
     const chips = `<button class="chip ${s.gen === 0 ? 'on' : ''}" data-gen="0">Todas</button>` + REGIONS.map(r => `<button class="chip ${s.gen === r.gen ? 'on' : ''}" data-gen="${r.gen}">${r.name}</button>`).join('')
-    const picker = s.slot == null ? '<p class="hint">Toca num espaço para escolher um Pokémon.</p>' : `
+    const showDetail = s.slot != null && Boolean(t[s.slot]) && !s.pick
+    const picker = s.slot == null ? '<p class="hint">Toca num espaço para escolher um Pokémon ou para ver e editar os seus dados.</p>' : showDetail ? detailHtml(game.id, s.slot, t[s.slot]) : `
       <section class="picker"><p class="eyebrow">Posição ${s.slot + 1}</p>
         <input id="pkSearch" class="pk-input" type="search" placeholder="Pesquisar por nome ou número" value="${esc(s.search)}" autocomplete="off" />
         <div class="chips">${chips}</div><div id="pkResults"></div></section>`
     renderShell(`<div class="pk">${back('backTeams', 'Equipas')}${intro(game.gen ? `Geração ${game.gen} · ${REGIONS.find(r => r.gen === game.gen).name}` : 'Especial', esc(game.name), 'A tua equipa de 6.')}
-      <div class="team-grid">${slots}</div>${picker}</div>`, 'pokemon')
+      <div class="team-grid">${slots}</div>${picker}${gameInfoHtml(game.id)}</div>`, 'pokemon')
     on('backTeams', 'click', () => go('team'))
     root().querySelectorAll('[data-slot]').forEach(el => el.addEventListener('click', e => {
       const clear = e.target.closest('[data-clear]')
-      if (clear) { t[Number(clear.dataset.clear)] = 0; save(); return ctx.render() }
-      s.slot = s.slot === Number(el.dataset.slot) ? null : Number(el.dataset.slot); s.scroll = s.slot != null; ctx.render()
+      if (clear) {
+        const n = Number(clear.dataset.clear)
+        if (infoOf(game.id, n) && !confirm('Tirar este Pokémon apaga também o nível, a habilidade e os restantes dados guardados. Continuar?')) return
+        t[n] = 0; dropInfo(game.id, n)
+        if (s.slot === n) { s.slot = null; s.pick = false }
+        save(); return ctx.render()
+      }
+      const n = Number(el.dataset.slot)
+      if (s.slot === n) { s.slot = null; s.pick = false } else { s.slot = n; s.pick = !t[n] }
+      s.scroll = s.slot != null; ctx.render()
     }))
+    bindGameInfo(game.id)
     if (s.slot == null) return
+    if (showDetail) return bindDetail(game.id, s.slot, t)
     root().querySelectorAll('[data-gen]').forEach(b => b.addEventListener('click', () => { s.gen = Number(b.dataset.gen); s.limit = 60; ctx.render() }))
     const paint = () => {
       const q = s.search.trim().toLowerCase()
@@ -167,7 +278,10 @@ export function createPokemon(ctx) {
       const shown = list.slice(0, s.limit)
       document.getElementById('pkResults').innerHTML = `<div class="pk-grid">${shown.map(p => `<button class="pk-cell ${t.includes(p.id) ? 'taken' : ''}" data-pick="${p.id}" ${t.includes(p.id) ? 'disabled' : ''}>${sprite(p.id)}<small>${esc(p.name)}</small></button>`).join('')}</div>
         ${list.length > shown.length ? `<button id="pkMore" class="button-secondary">Mostrar mais (${list.length - shown.length})</button>` : ''}${list.length ? '' : '<p class="hint">Nenhum Pokémon encontrado.</p>'}`
-      document.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => { t[s.slot] = Number(b.dataset.pick); s.slot = null; s.search = ''; save(); ctx.render() }))
+      document.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => { const id = Number(b.dataset.pick), prev = t[s.slot]
+        if (prev && prev !== id && infoOf(game.id, s.slot) && !confirm('Mudar de Pokémon apaga o nível, a habilidade e os golpes guardados nesta posição. Continuar?')) return
+        if (prev !== id) dropInfo(game.id, s.slot)
+        t[s.slot] = id; s.pick = false; s.search = ''; save(); ctx.render() }))
       on('pkMore', 'click', () => { s.limit += 60; paint() })
     }
     if (s.scroll) { s.scroll = false; const pk = document.querySelector('.picker'); if (pk && pk.scrollIntoView) setTimeout(() => pk.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }
@@ -189,9 +303,19 @@ export function createPokemon(ctx) {
     }
     return list[i]
   }
+  // modo de navegação: "order" (por ordem numérica) ou "random" (sempre aleatório); fica guardado neste aparelho
+  const MODE_KEY = 'rr-rate-mode'
+  const readMode = () => { try { return localStorage.getItem(MODE_KEY) === 'random' ? 'random' : 'order' } catch { return 'order' } }
+  const saveMode = m => { try { localStorage.setItem(MODE_KEY, m) } catch {} }
+  function pickRandom(list, cur, only) {
+    let pool = list.filter(id => id !== cur && (!only || !isComplete(id)))
+    if (!pool.length) pool = list.filter(id => id !== cur)
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : cur
+  }
   function renderRate() {
     if (!needDex('rate')) return
     const R = S().rate, d = D()
+    R.mode ||= readMode()
     if (R.seg === 'favs') return renderFavs()
     const list = listFor(R.region)
     if (!list.includes(R.cur)) R.cur = list.find(id => !isComplete(id)) || list[0]
@@ -204,12 +328,13 @@ export function createPokemon(ctx) {
         <form id="addAspect" class="manage-add"><input name="n" class="pk-input" placeholder="Novo aspeto (ex.: Voz, Shiny, Anime…)" maxlength="24" required /><button class="button-secondary">Adicionar</button></form></section>` : ''
     renderShell(`<div class="pk">${back('backHub', 'Pokémon')}${intro('Os teus gostos', 'Classificar', 'Dá estrelas a cada Pokémon. No fim, descobre os teus favoritos.')}
       <div class="seg"><button class="on" data-seg="rate">Classificar</button><button data-seg="favs">Favoritos</button></div>
+      <div class="seg seg-sm" role="group" aria-label="Modo de navegação"><button class="${R.mode === 'order' ? 'on' : ''}" data-rmode="order">Por ordem</button><button class="${R.mode === 'random' ? 'on' : ''}" data-rmode="random">🎲 Aleatório</button></div>
       <div class="chips">${chips}</div>
       <p class="hint" id="rateProgress">${doneN}/${list.length} completos${R.region ? ' · ' + REGIONS.find(r => r.gen === R.region).name : ''}</p>
       <section class="rate-card"><img class="rate-art" src="${ART(R.cur)}" alt="${esc(nameOf(R.cur))}">
         <p class="rate-id">#${pad(R.cur)} · ${reg.name}</p><h2>${esc(nameOf(R.cur))}</h2>
         ${d.aspects.map(stars).join('')}</section>
-      <div class="rate-nav"><button id="prevP" class="button-secondary">← Anterior</button><button id="randP" class="button-secondary" aria-label="Aleatório">🎲</button><button id="nextP" class="primary-button">Seguinte →</button></div>
+      <div class="rate-nav ${R.mode === 'random' ? 'two' : ''}"><button id="prevP" class="button-secondary">← Anterior</button>${R.mode === 'random' ? '' : '<button id="randP" class="button-secondary" aria-label="Aleatório">🎲</button>'}<button id="nextP" class="primary-button">Seguinte →</button></div>
       <label class="only"><input type="checkbox" id="onlyNew" ${R.only ? 'checked' : ''}> Saltar os que já classifiquei</label>
       <form id="jumpForm" class="manage-add"><input name="q" class="pk-input" placeholder="Ir para um Pokémon (nome ou número)" value="${esc(R.jump)}" /><button class="button-secondary">Ir</button></form>
       <button id="toggleManage" class="text-button">${R.manage ? 'Fechar aspetos' : 'Gerir aspetos'}</button>${manage}</div>`, 'pokemon')
@@ -226,10 +351,24 @@ export function createPokemon(ctx) {
       b.closest('.stars').querySelectorAll('.star').forEach(x => x.classList.toggle('lit', Number(x.dataset.v) <= (r[aspect] || 0)))
       document.getElementById('rateProgress').textContent = `${list.filter(isComplete).length}/${list.length} completos${R.region ? ' · ' + REGIONS.find(x => x.gen === R.region).name : ''}`
     }))
-    on('nextP', 'click', () => { R.cur = pickNext(list, R.cur, R.only); ctx.render() })
-    on('prevP', 'click', () => { const i = list.indexOf(R.cur); R.cur = list[(i - 1 + list.length) % list.length]; ctx.render() })
+    on('nextP', 'click', () => {
+      R.hist ||= []
+      if (R.mode === 'random') { R.hist.push(R.cur); if (R.hist.length > 50) R.hist.shift(); R.cur = pickRandom(list, R.cur, R.only) }
+      else R.cur = pickNext(list, R.cur, R.only)
+      ctx.render()
+    })
+    on('prevP', 'click', () => {
+      R.hist ||= []
+      if (R.mode === 'random') {
+        let back = null
+        while (R.hist.length && back == null) { const c = R.hist.pop(); if (list.includes(c)) back = c }
+        if (back != null) { R.cur = back; return ctx.render() }
+      }
+      const i = list.indexOf(R.cur); R.cur = list[(i - 1 + list.length) % list.length]; ctx.render()
+    })
     on('randP', 'click', () => { const pool = list.filter(id => !R.only || !isComplete(id)); const src = pool.length ? pool : list; R.cur = src[Math.floor(Math.random() * src.length)]; ctx.render() })
     on('onlyNew', 'change', e => { R.only = e.target.checked })
+    root().querySelectorAll('[data-rmode]').forEach(b => b.addEventListener('click', () => { R.mode = b.dataset.rmode; R.hist = []; saveMode(R.mode); ctx.render() }))
     on('jumpForm', 'submit', e => {
       e.preventDefault()
       const q = String(new FormData(e.target).get('q')).trim().toLowerCase(); R.jump = q

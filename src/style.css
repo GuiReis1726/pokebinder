@@ -760,3 +760,55 @@ body.is-dragging, body.is-dragging * { user-select: none; -webkit-user-select: n
 #noteBudgetWrap { display: grid; gap: 6px; }
 #noteBudgetWrap[hidden] { display: none; }
 .draft-items .draft-price { grid-column: 2 / 4; min-width: 0; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--nt-border); background: var(--nt-card); color: var(--nt-text); font: inherit; }
+
+/* ===== Equipas: dados de cada Pokémon e de cada jogo ===== */
+.slot-lv { color: var(--pk-accent); font-size: 11px; font-weight: 800; }
+.team-done { color: #37b24d; font-size: 11px; font-weight: 800; }
+.tm-detail { margin-top: 12px; padding: 14px; background: var(--pk-card); border: 1px solid var(--pk-border); border-radius: 18px; }
+.tm-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.tm-head > div { flex: 1; min-width: 0; }
+.tm-head h2 { margin: 0; font-size: 20px; overflow-wrap: anywhere; }
+.tm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 6px 0 10px; }
+.tm-grid label, .tm-detail > label:not(.only), .tm-game > label:not(.only) { display: grid; gap: 4px; color: var(--pk-muted); font-size: 12px; font-weight: 700; }
+.tm-wide { grid-column: 1 / -1; }
+.tm-detail .pk-input, .tm-game .pk-input { min-width: 0; max-width: 100%; }
+.tm-detail textarea.pk-input, .tm-game textarea.pk-input { resize: vertical; font: inherit; }
+.tm-game { margin: 14px 0; padding: 12px; }
+.tm-detail > .button-secondary { margin-top: 8px; }
+
+/* ===== Classificar: modo de navegação ===== */
+.seg-sm { margin: 8px 0 4px; }
+.seg-sm button { padding: 8px; font-size: 13px; }
+.rate-nav.two { grid-template-columns: 1fr 1.4fr; }
+
+/* ===== Exportar binder ===== */
+.binder-topbar { flex-wrap: wrap; gap: 4px 12px; }
+.ex-modal { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, .55); }
+.ex-sheet { display: grid; gap: 12px; width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; padding: 18px 18px 28px; border: 1px solid #e6e6e8; border-radius: 22px 22px 0 0; background: #fff; color: #1c1c1f; }
+:root[data-theme="dark"] .ex-sheet { border-color: #2a2b2e; background: #1a1a1c; color: #f4f4f5; }
+@media (min-width: 700px) { .ex-modal { align-items: center; } .ex-sheet { border-radius: 22px; } }
+.ex-head { display: flex; align-items: center; justify-content: space-between; }
+.ex-head h2 { margin: 0; font-size: 22px; }
+.ex-close { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: #efeff1; color: inherit; font-size: 15px; cursor: pointer; }
+:root[data-theme="dark"] .ex-close { background: #25262a; }
+.ex-hint { margin: 0; color: #7e8085; font-size: 13px; line-height: 1.5; }
+.ex-block { display: grid; gap: 10px; padding: 14px; border: 1px solid #e6e6e8; border-radius: 16px; }
+:root[data-theme="dark"] .ex-block { border-color: #2a2b2e; }
+.ex-block select, .ex-block input[type="number"] { min-width: 0; padding: 10px 12px; border: 1px solid #d9d9dd; border-radius: 10px; background: #fff; color: #1c1c1f; font: inherit; }
+:root[data-theme="dark"] .ex-block select, :root[data-theme="dark"] .ex-block input[type="number"] { border-color: #2a2b2e; background: #141516; color: #f4f4f5; }
+.ex-range { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ex-range input { width: 80px; }
+.ex-check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.ex-check input { accent-color: #ee4e26; }
+.ex-preview { display: block; max-width: 100%; max-height: 48vh; margin: 0 auto 10px; border: 1px solid #e6e6e8; border-radius: 12px; }
+.ex-actions { display: grid; gap: 8px; }
+.ex-actions a { text-decoration: none; }
+
+/* ===== Exportar: botão na barra do binder ===== */
+.binder-page-nav #exportBtn { display: grid; place-items: center; }
+.binder-page-nav #exportBtn svg { display: block; }
+@media (max-width: 400px) {
+  .binder-page-nav { gap: 4px; padding: 8px; }
+  .binder-page-nav button { padding: 8px; }
+  .binder-page-nav span { font-size: 11px; }
+}

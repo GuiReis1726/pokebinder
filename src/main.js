@@ -2,6 +2,7 @@ import './style.css'
 import { sb } from './supabase.js'
 import { SUPABASE_URL } from './config.js'
 import { createPokemon, defaultAspects } from './pokemon.js'
+import { createExport } from './exportar.js'
 import { createPessoal } from './pessoal.js'
 
 const API = 'https://api.tcgdex.net/v2'
@@ -1562,6 +1563,7 @@ function renderBinder() {
       <button id="next" ${canNext ? '' : 'disabled'}>▶</button>
       ${window.innerWidth >= 700 ? `<button id="viewMode" class="${spread ? 'on' : ''}" aria-label="Alternar entre 1 página e 2 páginas" title="1 página / 2 páginas (livro)">${spread ? '▯▯' : '▯'}</button>` : ''}
       <button id="eur" class="${view.showPrice ? 'on' : ''}" aria-label="Mostrar preços">€</button>
+      <button id="exportBtn" aria-label="Exportar binder" title="Exportar em imagem ou PDF"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg></button>
       <button id="mode" class="${view.edit ? 'on' : ''}">${view.edit ? 'Concluir' : 'Editar'}</button>
     </div>
 
@@ -1613,6 +1615,7 @@ function renderBinder() {
   on('eur', 'click', () => { view.showPrice = !view.showPrice; render() })
   on('goValue', 'click', () => { view.valueBack = 'binder'; view.page = 'value'; render() })
   on('goLink', 'click', () => startLink(b, null))
+  on('exportBtn', 'click', () => ex.open(b, view.pageIdx))
 
   // toque numa carta (modo normal) = marcar/desmarcar como adquirida; botões no modo edição
   $app.querySelectorAll('.grid[data-pg]').forEach(gridEl => gridEl.addEventListener('click', async e => {
@@ -2117,6 +2120,7 @@ function renderInfo() {
     <div class="hub-list">${card('calendar', 'calendar', 'Calendário', events + (events === 1 ? ' marcação por vir' : ' marcações por vir'))}${card('notes', 'notes', 'Notas', notes + (notes === 1 ? ' nota por fazer' : ' notas por fazer'))}</div></div>`, 'info')
   $app.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { view.page = b.dataset.go; render() }))
 }
+const ex = createExport({ photoUrl, esc, getTheme: () => data.theme })
 const pk = createPokemon({ getData: () => data, save, renderShell, on, esc, uid, icon, view, render, root: () => $app, go: page => { view.page = page; render() } })
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register(`${BASE}sw.js`).catch(() => {})
 boot()
