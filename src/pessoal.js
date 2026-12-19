@@ -36,26 +36,90 @@ export function createPessoal(ctx) {
   const S = () => (view.ps ||= { seg: 'goals', gper: 'all', cat: null, year: new Date().getFullYear(), trip: null })
 
   /* ---------- objetivos ---------- */
+  const MONTHS_FULL = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
+  const fmtN = n => String(Math.round(n * 100) / 100).replace('.', ',')
+  const parseIso = v => new Date(`${v}T12:00:00`)
+  const shortDate = x => `${x.getDate()} ${MONTHS[x.getMonth()].toLowerCase()}`
+  const PER = { week: ['semana', 'semanas'], month: ['mês', 'meses'], year: ['ano', 'anos'] }
+  // os períodos seguidos de um objetivo repetido: semanas (seg a dom), meses ou anos inteiros, a partir da data escolhida
+  function periodsFrom(startIso, period, n) {
+    const base = parseIso(startIso || iso()), out = []
+    for (let i = 0; i < n; i++) {
+      let a, z, label
+      if (period === 'month') { a = new Date(base.getFullYear(), base.getMonth() + i, 1, 12); z = new Date(a.getFullYear(), a.getMonth() + 1, 0, 12); label = `${MONTHS_FULL[a.getMonth()]} ${a.getFullYear()}` }
+      else if (period === 'year') { a = new Date(base.getFullYear() + i, 0, 1, 12); z = new Date(a.getFullYear(), 11, 31, 12); label = String(a.getFullYear()) }
+      else { a = new Date(base.getFullYear(), base.getMonth(), base.getDate() - ((base.getDay() + 6) % 7) + 7 * i, 12); z = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 6, 12); label = `Semana de ${shortDate(a)} a ${shortDate(z)}` }
+      out.push({ start: iso(a), due: iso(z), label })
+    }
+    return out
+  }
+  const isNow = g => Boolean(g.start && g.due && g.start <= iso() && iso() <= g.due)
+  // guarda o progresso e marca como conseguido (com a data de hoje) quando chega à quantidade
+  function setProgress(g, n) {
+    g.progress = Math.max(0, Math.round(n * 100) / 100)
+    if (g.progress >= g.target) { if (!g.done) { g.done = true; g.doneAt = iso() } } else if (g.done) { g.done = false; g.doneAt = '' }
+  }
   function goalsHtml(d, s) {
-    const list = d.goals.filter(g => s.gper === 'all' || g.period === s.gper)
-    const open = list.filter(g => !g.done)
-    const done = list.filter(g => g.done).sort((a, b) => String(b.doneAt).localeCompare(String(a.doneAt)))
     const lab = p => (PERIODS.find(x => x[0] === p) || [0, ''])[1]
-    const row = g => `<div class="ps-row ${g.done ? 'is-done' : ''}">
-      <button class="note-check ${g.done ? 'is-done' : ''}" data-a="gtoggle" data-id="${g.id}" aria-pressed="${Boolean(g.done)}" aria-label="${g.done ? 'Reabrir objetivo' : 'Marcar como conseguido'}">${g.done ? '✓' : ''}</button>
-      <span class="ps-main"><strong>${esc(g.title)}</strong>
-        <small>${lab(g.period)}${g.due && !g.done ? ' · prazo ' + fmtDate(g.due) : ''}${g.done ? ` · conseguido a <input type="date" class="ps-date" data-doneat="${g.id}" value="${esc(g.doneAt || '')}" aria-label="Data em que foi conseguido">` : ''}</small></span>
-      <button class="note-delete" data-a="gdel" data-id="${g.id}" aria-label="Apagar objetivo">×</button></div>`
+    const list = d.goals.filter(g => s.gper === 'all' || g.period === s.gper)
+    // os objetivos repetidos (mesma série) ficam juntos num só cartão
+    const groups = [], bySeries = new Map()
+    for (const g of list) {
+      if (!g.seriesId) { groups.push({ single: g }); continue }
+      let gr = bySeries.get(g.seriesId)
+      if (!gr) { gr = { items: [] }; bySeries.set(g.seriesId, gr); groups.push(gr) }
+      gr.items.push(g)
+    }
+    groups.forEach(gr => { if (gr.items) gr.items.sort((x, y) => String(x.start).localeCompare(String(y.start))) })
+    const isDone = gr => (gr.single ? Boolean(gr.single.done) : gr.items.every(x => x.done))
+    const lastDone = gr => (gr.single ? String(gr.single.doneAt || '') : gr.items.map(x => String(x.doneAt || '')).sort().pop())
+    const open = groups.filter(gr => !isDone(gr))
+    const done = groups.filter(isDone).sort((x, y) => lastDone(y).localeCompare(lastDone(x)))
+    const progressHtml = g => {
+      if (!(g.target > 0)) return ''
+      const p = Number(g.progress) || 0, pct = Math.min(100, Math.round(p / g.target * 100))
+      return `<span class="ps-prog"><i style="width:${pct}%"></i></span>
+        <span class="ps-count"><button type="button" data-a="gdec" data-id="${g.id}" aria-label="Menos um">−</button><button type="button" class="ps-num" data-a="gset" data-id="${g.id}" title="Escrever o valor">${fmtN(p)}/${fmtN(g.target)}${g.unit ? ' ' + esc(g.unit) : ''}</button><button type="button" data-a="ginc" data-id="${g.id}" aria-label="Mais um">+</button></span>`
+    }
+    const row = (g, inSeries) => {
+      const bits = inSeries ? [isNow(g) && !g.done ? 'Agora' : ''] : [lab(g.period), g.due && !g.done ? 'prazo ' + fmtDate(g.due) : '']
+      const when = g.done ? `conseguido a <input type="date" class="ps-date" data-doneat="${g.id}" value="${esc(g.doneAt || '')}" aria-label="Data em que foi conseguido">` : ''
+      return `<div class="ps-row ${g.done ? 'is-done' : ''} ${inSeries && isNow(g) && !g.done ? 'is-now' : ''}">
+        <button class="note-check ${g.done ? 'is-done' : ''}" data-a="gtoggle" data-id="${g.id}" aria-pressed="${Boolean(g.done)}" aria-label="${g.done ? 'Reabrir objetivo' : 'Marcar como conseguido'}">${g.done ? '✓' : ''}</button>
+        <span class="ps-main"><strong>${esc(inSeries ? g.label : g.title)}</strong>
+          <small>${[...bits.filter(Boolean), when].filter(Boolean).join(' · ')}</small>${progressHtml(g)}</span>
+        ${inSeries ? '' : `<button class="note-delete" data-a="gdel" data-id="${g.id}" aria-label="Apagar objetivo">×</button>`}</div>`
+    }
+    const seriesHtml = gr => {
+      const it = gr.items, first = it[0], n = it.length, doneN = it.filter(x => x.done).length
+      const cur = it.find(isNow) || it.find(x => !x.done) || it[n - 1], per = PER[first.period] || ['período', 'períodos']
+      const sumP = it.reduce((t, x) => t + (Number(x.progress) || 0), 0)
+      const what = first.target > 0 ? `${fmtN(first.target)}${first.unit ? ' ' + esc(first.unit) : ''} por ${per[0]}` : lab(first.period)
+      const total = first.target > 0 ? ` · total ${fmtN(sumP)}/${fmtN(first.target * n)}${first.unit ? ' ' + esc(first.unit) : ''}` : ''
+      return `<section class="ps-series ${doneN === n ? 'is-done' : ''}">
+        <div class="ps-series-head"><span class="ps-main"><strong>${esc(first.title)}</strong><small>${what} · ${n} ${per[1]} · ${doneN}/${n} cumpridos${total}</small></span>
+          <button class="note-delete" data-a="gsdel" data-id="${first.seriesId}" aria-label="Apagar objetivo repetido">×</button></div>
+        ${doneN < n ? row(cur, true) : ''}
+        <details class="ps-details"><summary>Ver os ${n} ${per[1]}</summary>${it.map(x => row(x, true)).join('')}</details></section>`
+    }
+    const show = gr => (gr.single ? row(gr.single, false) : seriesHtml(gr))
     const chips = [['all', 'Todos'], ...PERIODS].map(([k, n]) => `<button class="chip ${s.gper === k ? 'on' : ''}" data-a="gper" data-id="${k}">${n}</button>`).join('')
     return `<div class="chips">${chips}</div>
       <form class="ps-form" data-form="gadd">
-        <input class="pk-input" name="title" placeholder="Novo objetivo (ex.: ler 12 livros)" maxlength="120" required>
+        <input class="pk-input" name="title" placeholder="Novo objetivo (ex.: ler livros)" maxlength="120" required>
         <div class="ps-two"><select class="pk-input" name="period" aria-label="Período">${PERIODS.map(([k, n]) => `<option value="${k}" ${k === (s.gper === 'all' ? 'month' : s.gper) ? 'selected' : ''}>${n}</option>`).join('')}</select>
+          <input class="pk-input" name="target" inputmode="decimal" placeholder="Quantidade (ex.: 10)" aria-label="Quantidade a atingir (opcional)"></div>
+        <div class="ps-two"><input class="pk-input" name="unit" maxlength="20" placeholder="Unidade (ex.: livros)" aria-label="Unidade (opcional)">
           <input class="pk-input" name="due" type="date" aria-label="Prazo (opcional)"></div>
+        <details class="ps-repeat"><summary>Repetir em vários períodos (ex.: 12 meses)</summary>
+          <div class="ps-two"><label>Repetir em<input class="pk-input" name="repeat" type="number" inputmode="numeric" min="1" max="120" value="1"></label>
+            <label>A partir de<input class="pk-input" name="start" type="date" value="${iso()}"></label></div>
+          <p class="hint">Cria o mesmo objetivo em cada período seguido. Exemplo: “Mensal”, quantidade 2, unidade “livros”, repetir em 12 → “ler 2 livros” aparece nos próximos 12 meses, cada um com a sua contagem. Quando repetes, o prazo é o fim de cada período.</p>
+        </details>
         <button class="primary-button">Adicionar objetivo <span>+</span></button></form>
-      <p class="hint">${done.length} de ${list.length} conseguidos</p>
-      ${open.length ? open.map(row).join('') : '<p class="empty-inline">Sem objetivos por cumprir. Cria o primeiro!</p>'}
-      ${done.length ? `<details class="ps-details" open><summary>Conseguidos (${done.length})</summary>${done.map(row).join('')}</details>` : ''}`
+      <p class="hint">${done.length} de ${groups.length} conseguidos</p>
+      ${open.length ? open.map(show).join('') : '<p class="empty-inline">Sem objetivos por cumprir. Cria o primeiro!</p>'}
+      ${done.length ? `<details class="ps-details" open><summary>Conseguidos (${done.length})</summary>${done.map(show).join('')}</details>` : ''}`
   }
 
   /* ---------- itens pessoais por categoria ---------- */
@@ -187,7 +251,14 @@ export function createPessoal(ctx) {
     const d = D(), s = S()
     const txt = k => String(f.get(k) || '').trim()
     if (kind === 'gadd') {
-      d.goals.unshift({ id: uid(), title: txt('title'), period: txt('period'), due: txt('due'), done: false, doneAt: '' })
+      const target = txt('target') ? num(txt('target')) : 0
+      if (!(target >= 0)) { alert('A quantidade tem de ser um número (ex.: 10).'); return false }
+      const rep = Math.max(1, Math.min(120, Math.round(Number(txt('repeat')) || 1)))
+      const base = { title: txt('title'), period: txt('period'), done: false, doneAt: '', ...(target > 0 ? { target, progress: 0, unit: txt('unit') } : {}) }
+      if (rep > 1) {
+        const sid = uid()
+        d.goals.unshift(...periodsFrom(txt('start') || iso(), base.period, rep).map(p => ({ id: uid(), ...base, seriesId: sid, start: p.start, due: p.due, label: p.label })))
+      } else d.goals.unshift({ id: uid(), ...base, due: txt('due') })
     } else if (kind === 'cadd') {
       const name = txt('name')
       if (d.stuff.cats.some(c => c.name.toLowerCase() === name.toLowerCase())) { alert('Já tens uma categoria com esse nome.'); return false }
@@ -222,7 +293,26 @@ export function createPessoal(ctx) {
     const d = D(), s = S()
     if (a === 'seg') { s.seg = id; s.trip = null }
     else if (a === 'gper') s.gper = id
-    else if (a === 'gtoggle') { const g = d.goals.find(x => x.id === id); if (g) { g.done = !g.done; g.doneAt = g.done ? iso() : ''; save() } }
+    else if (a === 'gtoggle') {
+      const g = d.goals.find(x => x.id === id)
+      if (g) {
+        g.done = !g.done; g.doneAt = g.done ? iso() : ''
+        if (g.target > 0) { const p = Number(g.progress) || 0; if (g.done) g.progress = Math.max(p, g.target); else if (p >= g.target) g.progress = Math.max(0, g.target - 1) }
+        save()
+      }
+    }
+    else if (a === 'ginc' || a === 'gdec') { const g = d.goals.find(x => x.id === id); if (g && g.target > 0) { setProgress(g, (Number(g.progress) || 0) + (a === 'ginc' ? 1 : -1)); save() } }
+    else if (a === 'gset') {
+      const g = d.goals.find(x => x.id === id); if (!g || !(g.target > 0)) return
+      const v = prompt(`Quanto já tens? (objetivo: ${fmtN(g.target)}${g.unit ? ' ' + g.unit : ''})`, fmtN(Number(g.progress) || 0)); if (v === null) return
+      const n = num(v); if (!(n >= 0)) return alert('Escreve um número (ex.: 3).')
+      setProgress(g, n); save()
+    }
+    else if (a === 'gsdel') {
+      const rows = d.goals.filter(x => x.seriesId === id); if (!rows.length) return
+      if (!confirm(`Apagar "${rows[0].title}" e todos os ${rows.length} períodos?`)) return
+      d.goals = d.goals.filter(x => x.seriesId !== id); save()
+    }
     else if (a === 'gdel') { if (!confirm('Apagar este objetivo?')) return; d.goals = d.goals.filter(x => x.id !== id); save() }
     else if (a === 'cat') s.cat = id
     else if (a === 'cren') {
