@@ -812,3 +812,52 @@ body.is-dragging, body.is-dragging * { user-select: none; -webkit-user-select: n
   .binder-page-nav button { padding: 8px; }
   .binder-page-nav span { font-size: 11px; }
 }
+
+/* ===== Sugestões de arte ===== */
+.sg-modal { position: fixed; inset: 0; z-index: 41; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, .55); }
+.sg-sheet { display: grid; gap: 12px; width: 100%; max-width: 720px; max-height: 92vh; overflow-y: auto; padding: 18px 18px 28px; border: 1px solid #e6e6e8; border-radius: 22px 22px 0 0; background: #fff; color: #1c1c1f; }
+:root[data-theme="dark"] .sg-sheet { border-color: #2a2b2e; background: #1a1a1c; color: #f4f4f5; }
+@media (min-width: 700px) { .sg-modal { align-items: center; } .sg-sheet { border-radius: 22px; } }
+.sg-head { display: flex; align-items: center; justify-content: space-between; }
+.sg-head h2 { margin: 0; font-size: 22px; }
+.sg-close { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: #efeff1; color: inherit; font-size: 15px; cursor: pointer; }
+:root[data-theme="dark"] .sg-close { background: #25262a; }
+.sg-cur { display: flex; align-items: center; gap: 12px; }
+.sg-cur img { width: 64px; flex: none; border-radius: 6px; }
+.sg-hint { margin: 0; color: #7e8085; font-size: 13px; line-height: 1.5; }
+.sg-note { margin: 0 0 6px; padding: 8px 10px; border-radius: 10px; background: #fef1ed; color: #a34730; font-size: 12px; line-height: 1.4; }
+:root[data-theme="dark"] .sg-note { background: #2b1e19; color: #f9a18b; }
+.sg-check { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.sg-check input { accent-color: #ee4e26; }
+.sg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.sg-card { min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.sg-card img { display: block; width: 100%; aspect-ratio: 63 / 88; object-fit: contain; border-radius: 8px; background: #e6e6e8; }
+:root[data-theme="dark"] .sg-card img { background: #25262a; }
+@media (hover: hover) { .sg-card:hover img { outline: 2px solid #ee4e26; } }
+.sg-card.added img { opacity: .45; }
+.sg-name { display: block; margin-top: 5px; overflow: hidden; font-size: 12px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.sg-card small { display: block; color: #7e8085; font-size: 10px; line-height: 1.3; }
+
+/* ===== Sugestões de arte: índice ===== */
+.sg-sub { margin: 4px 0 0; font-size: 16px; }
+.sg-sub small { color: #7e8085; font-size: 12px; font-weight: 600; }
+.sg-box { display: grid; gap: 10px; padding: 12px; border: 1px dashed #d0d0d5; border-radius: 14px; }
+:root[data-theme="dark"] .sg-box { border-color: #3a3b40; }
+.sg-box p { margin: 0; font-size: 13px; line-height: 1.5; }
+.sg-prog { height: 8px; overflow: hidden; border-radius: 99px; background: #efeff1; }
+:root[data-theme="dark"] .sg-prog { background: #25262a; }
+.sg-prog i { display: block; width: 0; height: 100%; background: linear-gradient(90deg, #d9482b, #ee7a35); transition: width .2s; }
+.sg-more { padding: 10px 12px; border: 1px solid #e6e6e8; border-radius: 14px; }
+:root[data-theme="dark"] .sg-more { border-color: #2a2b2e; }
+.sg-more summary { cursor: pointer; font-size: 13px; font-weight: 700; }
+.sg-more[open] summary { margin-bottom: 8px; }
+
+/* ===== Sugestões da página: escolher a carta de referência ===== */
+.sg-refs { display: flex; gap: 8px; padding-bottom: 4px; overflow-x: auto; }
+.sg-ref { display: flex; flex: none; align-items: center; gap: 6px; max-width: 170px; padding: 4px 10px 4px 4px; border: 1px solid #d9d9dd; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.sg-ref:not(:has(img)) { padding: 8px 12px; }
+.sg-ref img { width: 28px; height: 38px; flex: none; border-radius: 4px; object-fit: cover; }
+.sg-ref span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-ref.on { border-color: #ee4e26; background: #ee4e26; color: #fff; }
+:root[data-theme="dark"] .sg-ref { border-color: #3a3b40; }
+:root[data-theme="dark"] .sg-ref.on { border-color: #ee4e26; }

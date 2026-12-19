@@ -2,6 +2,7 @@ import './style.css'
 import { sb } from './supabase.js'
 import { SUPABASE_URL } from './config.js'
 import { createPokemon, defaultAspects } from './pokemon.js'
+import { createSuggest } from './sugestoes.js'
 import { createExport } from './exportar.js'
 import { createPessoal } from './pessoal.js'
 
@@ -1509,6 +1510,7 @@ function renderBinder() {
       </form>` : `
       ${sel.custom ? '' : '<button id="shLink" class="button-secondary">Ligar ao TCGdex</button>'}
       <button id="shEdit" class="button-secondary">Editar detalhes</button>
+      <button id="shSuggest" class="button-secondary">✨ Sugestões de arte</button>
       <button id="shMove" class="button-secondary">Mover para a página…</button>
       <button id="shPrice" class="button-secondary">Preço à mão</button>
       <a class="button-secondary" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(['pokemon card', sel.name || (sel.hint && sel.hint.n) || '', sel.ref || '', langLabel(sel.lang || '')].join(' ').trim())}">Procurar imagem</a>
@@ -1577,6 +1579,7 @@ function renderBinder() {
         <label class="btn">+ Cartas (fotos)<input id="cardFiles" type="file" accept="image/*" multiple hidden></label>
         <button id="addBlank">+ Slot vazio</button>
         <button id="goLink">Ligar cartas</button>
+        <button id="goSuggest">✨ Sugestões da página</button>
         <button id="addPage">+ Página</button>
         <button id="allOwn">Todas adquiridas</button>
         <button id="noneOwn">Nenhuma adquirida</button>
@@ -1615,6 +1618,7 @@ function renderBinder() {
   on('eur', 'click', () => { view.showPrice = !view.showPrice; render() })
   on('goValue', 'click', () => { view.valueBack = 'binder'; view.page = 'value'; render() })
   on('goLink', 'click', () => startLink(b, null))
+  on('goSuggest', 'click', () => sg.openPage(b, view.pageIdx))
   on('exportBtn', 'click', () => ex.open(b, view.pageIdx))
 
   // toque numa carta (modo normal) = marcar/desmarcar como adquirida; botões no modo edição
@@ -1738,6 +1742,7 @@ function renderBinder() {
   // folha de opções da carta (botão ⋯)
   on('shClose', 'click', () => { view.sheet = null; render() })
   on('shLink', 'click', () => startLink(b, sel))
+  on('shSuggest', 'click', () => sg.open(b, sel))
   on('shEdit', 'click', () => { view.sheetEdit = true; render() })
   on('shMove', 'click', () => {
     const from = { p: b.pages[view.sheetPage] ? view.sheetPage : view.pageIdx, i: view.sheet }
@@ -2121,6 +2126,7 @@ function renderInfo() {
   $app.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { view.page = b.dataset.go; render() }))
 }
 const ex = createExport({ photoUrl, esc, getTheme: () => data.theme })
+const sg = createSuggest({ API, esc, addItem, view, render, photoUrl })
 const pk = createPokemon({ getData: () => data, save, renderShell, on, esc, uid, icon, view, render, root: () => $app, go: page => { view.page = page; render() } })
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register(`${BASE}sw.js`).catch(() => {})
 boot()
