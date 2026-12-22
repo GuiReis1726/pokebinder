@@ -117,6 +117,7 @@ export function createPokemon(ctx) {
       <div class="hub-list">
         ${card('binders', 'binders', 'Os meus binders', `${d.binders.length} binder${d.binders.length === 1 ? '' : 's'} · cartas e valor`)}
         ${card('team', 'team', 'A minha equipa', `${teams} equipa${teams === 1 ? '' : 's'} · 6 Pokémon por jogo`)}
+        ${card('arcade', 'team', 'Aventura', 'Batalhas, capturas e ginásios de Kanto')}
         ${card('rate', 'star', 'Classificar Pokémon', `${rated} classificado${rated === 1 ? '' : 's'} · descobre os teus favoritos`)}
       </div></div>`, 'pokemon')
     root().querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)))

@@ -6,6 +6,7 @@ import { createSuggest } from './sugestoes.js'
 import { createExport } from './exportar.js'
 import { createPessoal } from './pessoal.js'
 
+import { createArcade } from './arcade.js'
 const API = 'https://api.tcgdex.net/v2'
 const KEY = 'pokebinder-v2'
 const LANGS = [
@@ -871,6 +872,7 @@ function render() {
   if (view.page === 'binder') return renderBinder()
   if (view.page === 'link') return renderLink()
   if (view.page === 'files') return renderFiles()
+  if (view.page === 'arcade') return arcade.render()
   if (['pokemon', 'team', 'teamEdit', 'rate'].includes(view.page)) return pk.render(view.page)
   if (view.page === 'value') return renderValue()
   if (view.page === 'profile') return renderProfile()
@@ -2127,6 +2129,7 @@ function renderInfo() {
 }
 const ex = createExport({ photoUrl, esc, getTheme: () => data.theme })
 const sg = createSuggest({ API, esc, addItem, view, render, photoUrl })
+const arcade = createArcade({ getData: () => data, save, renderShell, esc, view, go: page => { view.page = page; render() } })
 const pk = createPokemon({ getData: () => data, save, renderShell, on, esc, uid, icon, view, render, root: () => $app, go: page => { view.page = page; render() } })
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register(`${BASE}sw.js`).catch(() => {})
 boot()

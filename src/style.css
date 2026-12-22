@@ -878,3 +878,18 @@ body.is-dragging, body.is-dragging * { user-select: none; -webkit-user-select: n
 .ps-repeat summary { cursor: pointer; font-size: 13px; font-weight: 700; }
 .ps-repeat[open] summary { margin-bottom: 8px; }
 .ps-two label { display: grid; gap: 4px; color: var(--pk-muted); font-size: 12px; font-weight: 700; }
+
+/* ===== Aventura ===== */
+.ar-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+.ar-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ar small { display: block; font-size: 11px; opacity: .8; }
+.ar-field { padding: 10px; border: 3px solid var(--pk-text); border-radius: 18px; background: linear-gradient(#8fc9ee 0 45%, #7db35a 45%); }
+.ar-side { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ar-side img { width: 140px; max-width: 45%; image-rendering: pixelated; }
+.ar-mon { flex: 1; min-width: 0; padding: 8px 10px; border: 2px solid var(--pk-text); border-radius: 12px; background: var(--pk-card); color: var(--pk-text); }
+.ar-mon .bar { display: block; margin: 4px 0; }
+.ar-log { min-height: 76px; margin: 10px 0; padding: 10px 12px; border: 2px solid var(--pk-border); border-radius: 14px; background: var(--pk-card); font-size: 13px; }
+.ar-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; padding: 6px 10px; border: 1px solid var(--pk-border); border-radius: 14px; background: var(--pk-card); }
+.ar-row img { width: 48px; height: 48px; }
+.ar-row span { flex: 1; min-width: 0; }
+.ar-boss { display: block; width: 100%; margin: 6px 0; padding: 10px 14px; text-align: left; border: 1px solid var(--pk-border); border-radius: 14px; background: var(--pk-card); color: var(--pk-text); font-weight: 800; }
