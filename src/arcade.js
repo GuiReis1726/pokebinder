@@ -15,11 +15,106 @@ const BOSSES = [
   ['Chuck', 4, 45, '57:29 62:31'], ['Jasmine', 4, 48, '81:30 81:30 208:35'], ['Pryce', 5, 52, '86:30 87:32 221:34'], ['Clair', 5, 55, '130:38 148:38 148:38 230:41'],
   ['Elite 4 · Will', 6, 62, '178:52 124:53 103:53 80:54 178:56'], ['Elite 4 · Koga', 6, 63, '168:53 49:54 205:55 89:54 169:57'],
   ['Elite 4 · Bruno', 6, 64, '237:54 107:55 106:55 95:56 68:58'], ['Elite 4 · Karen', 6, 66, '197:56 45:56 94:57 198:57 229:59'],
-  ['Campeão · Lance', 6, 70, '130:60 149:60 149:60 142:61 6:62 149:64']
+  ['Campeão · Lance', 6, 70, '130:60 149:60 149:60 142:61 6:62 149:64'],
+  ["Roxanne", 2, 20, '74:12 299:15'],
+  ["Brawly", 3, 25, '66:17 296:20'],
+  ["Wattson", 3, 30, '100:22 82:22 310:25'],
+  ["Flannery", 4, 35, '322:27 218:27 324:30'],
+  ["Norman", 4, 45, '327:37 288:37 264:37 289:40'],
+  ["Winona", 4, 48, '333:40 279:40 227:40 334:43'],
+  ["Tate & Liza", 5, 52, '344:44 178:44 337:44 338:47'],
+  ["Wallace", 5, 55, '370:47 340:47 364:47 119:47 350:50'],
+  ["Elite 4 · Sidney", 6, 62, '262:53 275:53 332:53 342:53 359:56'],
+  ["Elite 4 · Phoebe", 6, 63, '356:54 354:54 302:54 354:54 356:57'],
+  ["Elite 4 · Glacia", 6, 64, '364:55 362:55 364:55 362:55 365:58'],
+  ["Elite 4 · Drake", 6, 66, '372:57 334:57 330:57 330:57 373:60'],
+  ["Campeão · Steven", 6, 70, '227:61 344:61 306:61 346:61 348:61 376:64'],
+  ["Roark", 2, 20, '74:12 95:12 408:15'],
+  ["Gardenia", 3, 25, '420:17 387:17 407:20'],
+  ["Maylene", 3, 30, '307:22 67:22 448:25'],
+  ["Crasher Wake", 4, 35, '130:27 195:27 419:30'],
+  ["Fantina", 4, 45, '426:37 94:37 429:40'],
+  ["Byron", 4, 48, '436:40 208:40 411:43'],
+  ["Candice", 5, 52, '459:44 215:44 308:44 460:47'],
+  ["Volkner", 5, 55, '26:47 424:47 224:47 405:50'],
+  ["Elite 4 · Aaron", 6, 62, '267:53 269:53 214:53 416:53 452:56'],
+  ["Elite 4 · Bertha", 6, 63, '340:54 472:54 76:54 464:54 450:57'],
+  ["Elite 4 · Flint", 6, 64, '229:55 136:55 78:55 392:55 467:58'],
+  ["Elite 4 · Lucian", 6, 66, '122:57 196:57 437:57 65:57 475:60'],
+  ["Campeão · Cynthia", 6, 70, '442:61 407:61 468:61 448:61 350:61 445:64'],
+  ["Cilan", 2, 20, '506:12 511:15'],
+  ["Lenora", 3, 25, '507:17 505:20'],
+  ["Burgh", 3, 30, '544:22 557:22 542:25'],
+  ["Elesa", 4, 35, '587:27 587:27 523:30'],
+  ["Clay", 4, 45, '552:37 536:37 530:40'],
+  ["Skyla", 4, 48, '528:40 521:40 581:43'],
+  ["Brycen", 5, 52, '583:44 615:44 614:47'],
+  ["Drayden", 5, 55, '611:47 621:47 612:50'],
+  ["Elite 4 · Shauntal", 6, 62, '563:53 593:53 623:53 609:56'],
+  ["Elite 4 · Grimsley", 6, 63, '560:54 510:54 553:54 625:57'],
+  ["Elite 4 · Caitlin", 6, 64, '579:55 518:55 561:55 576:58'],
+  ["Elite 4 · Marshal", 6, 66, '538:57 539:57 534:57 620:60'],
+  ["Campeão · Alder", 6, 70, '617:61 626:61 621:61 584:61 589:61 637:64'],
+  ["Viola", 2, 20, '283:12 666:15'],
+  ["Grant", 3, 25, '698:17 696:20'],
+  ["Korrina", 3, 30, '619:22 67:22 701:25'],
+  ["Ramos", 4, 35, '189:27 70:27 673:30'],
+  ["Clemont", 4, 45, '587:37 82:37 695:40'],
+  ["Valerie", 4, 48, '303:40 122:40 700:43'],
+  ["Olympia", 5, 52, '561:44 199:44 678:47'],
+  ["Wulfric", 5, 55, '460:47 615:47 713:50'],
+  ["Elite 4 · Malva", 6, 62, '668:53 324:53 609:53 663:56'],
+  ["Elite 4 · Siebold", 6, 63, '693:54 130:54 121:54 689:57'],
+  ["Elite 4 · Wikstrom", 6, 64, '707:55 476:55 212:55 681:58'],
+  ["Elite 4 · Drasna", 6, 66, '691:57 621:57 334:57 715:60'],
+  ["Campeão · Diantha", 6, 70, '701:61 697:61 699:61 711:61 706:61 282:64'],
+  ["Ilima", 2, 20, '235:12 735:15'],
+  ["Lana", 3, 25, '170:17 752:20'],
+  ["Kiawe", 3, 30, '105:22 758:25'],
+  ["Mallow", 4, 35, '753:27 763:30'],
+  ["Sophocles", 4, 45, '737:37 777:37 738:40'],
+  ["Hala", 4, 48, '297:40 57:40 740:43'],
+  ["Olivia", 5, 52, '299:44 525:44 745:47'],
+  ["Nanu", 5, 55, '302:47 552:47 53:50'],
+  ["Elite 4 · Molayne", 6, 62, '707:53 462:53 823:56'],
+  ["Elite 4 · Acerola", 6, 63, '302:54 426:54 478:54 770:54 781:57'],
+  ["Elite 4 · Kahili", 6, 64, '227:55 630:55 169:55 741:55 733:58'],
+  ["Elite 4 · Hapu", 6, 66, '423:57 330:57 51:57 750:60'],
+  ["Campeão · Kukui", 6, 70, '745:61 628:61 462:61 143:61 727:61 38:64'],
+  ["Milo", 2, 20, '829:12 830:15'],
+  ["Nessa", 3, 25, '118:17 846:17 834:20'],
+  ["Kabu", 3, 30, '38:22 59:22 851:25'],
+  ["Bea", 4, 35, '237:27 675:27 865:27 68:30'],
+  ["Opal", 4, 45, '110:37 303:37 468:37 869:40'],
+  ["Gordie", 4, 48, '689:40 213:40 874:40 839:43'],
+  ["Piers", 5, 52, '560:44 687:44 435:44 862:47'],
+  ["Raihan", 5, 55, '526:47 330:47 844:47 884:50'],
+  ["Taça · Marnie", 6, 62, '510:53 454:53 560:53 861:53 877:56'],
+  ["Taça · Hop", 6, 63, '832:54 823:54 143:54 812:54 888:57'],
+  ["Taça · Bede", 6, 64, '303:55 282:55 78:55 858:55 475:58'],
+  ["Taça · Rose", 6, 66, '589:57 598:57 863:57 601:57 879:60'],
+  ["Campeão · Leon", 6, 70, '681:61 612:61 887:61 815:61 866:61 6:64'],
+  ["Katy", 2, 20, '917:12 919:12 216:15'],
+  ["Brassius", 3, 25, '548:17 928:17 185:20'],
+  ["Iono", 3, 30, '940:22 939:22 404:22 429:25'],
+  ["Kofu", 4, 35, '976:27 961:27 740:30'],
+  ["Larry", 4, 45, '775:37 981:37 398:40'],
+  ["Ryme", 4, 48, '778:40 354:40 972:40 849:43'],
+  ["Tulip", 5, 52, '981:44 282:44 956:44 671:47'],
+  ["Grusha", 5, 55, '873:47 614:47 975:47 334:50'],
+  ["Elite 4 · Rika", 6, 62, '340:53 323:53 232:53 51:53 980:56'],
+  ["Elite 4 · Poppy", 6, 63, '879:54 462:54 437:54 823:54 959:57'],
+  ["Elite 4 · Hassel", 6, 64, '715:55 612:55 691:55 841:55 998:58'],
+  ["Elite 4 · Larry", 6, 66, '357:57 741:57 334:57 973:57 398:60'],
+  ["Campeão · Geeta", 6, 70, '956:61 673:61 976:61 713:61 983:61 970:64'],
+  ["Torneio · Red", 6, 100, '25:96 3:96 6:96 9:96 131:96 143:99'],
+  ["Torneio · Steven", 6, 100, '227:96 344:96 306:96 346:96 348:96 376:99'],
+  ["Torneio · Leon", 6, 100, '681:96 612:96 887:96 815:96 866:96 6:99'],
+  ["Torneio · Cynthia", 6, 100, '442:96 407:96 468:96 448:96 350:96 445:99']
 ]
 // caras dos treinadores: ligação ao Pokémon Showdown (nada é guardado no repositório)
 const FACES = 'brock misty ltsurge erika koga sabrina blaine giovanni lorelei bruno agatha lance blue falkner bugsy whitney morty chuck jasmine pryce clair will koga bruno karen lance'.split(' ')
-const face = (i, size) => `<img src="https://play.pokemonshowdown.com/sprites/trainers/${FACES[i]}.png" alt="" width="${size}" height="${size}" style="image-rendering:pixelated;vertical-align:middle;margin-right:10px;object-fit:contain" onerror="this.remove()">`
+const face = (i, size) => `<img src="https://play.pokemonshowdown.com/sprites/trainers/${FACES[i] || BOSSES[i][0].split('· ').pop().toLowerCase().replace(/[^a-z]/g, '')}.png" alt="" width="${size}" height="${size}" style="image-rendering:pixelated;vertical-align:middle;margin-right:10px;object-fit:contain" onerror="this.remove()">`
 // loja: [nome, preço, para que serve, evoluções {número: novo número}]
 const ITEMS = [
   ['Potion', 200, 'Recupera metade da vida na luta'], ['Great Ball', 400, 'Apanha mais facilmente'], ['Rare Candy', 1200, 'Sobe 1 nível'],
@@ -220,7 +315,7 @@ export function createArcade(ctx) {
     if (++battle.j < battle.foes.length) return true
     battle.j--
     if (battle.boss != null && battle.boss === A().wins) { earn((battle.boss + 1) * 600); A().wins++; save() }
-    battle.end = battle.boss === BOSSES.length - 1 ? 'És o Mestre de Kanto e Johto!' : 'Vitória!'
+    battle.end = battle.boss === BOSSES.length - 1 ? 'Venceste o torneio: és o melhor treinador de todos!' : 'Vitória!'
     return true
   }
   function turn(kind, n) {
@@ -272,7 +367,7 @@ export function createArcade(ctx) {
     if (view2 === 'place') return `${back}<h2>${BIOMES[bio][0]}</h2>${local(bio, WILDLIFE[bio])}${btn('search', 0, 'Procurar Pokémon', 'primary-button')}`
     if (view2 === 'lab') return `${back}<h2>Laboratório</h2>${local(9, [1, 4, 7])}<div class="ar-grid">${btn('view', 3, 'Missões')}${btn('shop', 1, 'Loja e mochila')}${btn('view', 2, 'Pokédex')}</div>`
     const row = (b, i) => btn('boss', i, `${face(i, 48)}${i < a.wins ? '✓ ' : i > a.wins ? '🔒 ' : ''}${esc(b[0])}<small>máx. ${b[1]} · nível máx. ${b[2]}</small>`, 'ar-boss', i > a.wins)
-    return `${back}<h2>Victory Road</h2>${local(8, [])}${BOSSES[a.wins] ? `<p class="eyebrow">Próximo desafio</p>${row(BOSSES[a.wins], a.wins)}` : ''}<details><summary>Todos os desafios</summary>${BOSSES.map(row).join('')}</details>`
+    return `${back}<h2>Victory Road</h2>${local(8, [])}${BOSSES[a.wins] ? `<p class="eyebrow">Próximo desafio</p>${row(BOSSES[a.wins], a.wins)}` : ''}${['Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Unova', 'Kalos', 'Alola', 'Galar', 'Paldea', 'Torneio final'].map((r, g) => `<details ${Math.floor(a.wins / 13) === g ? 'open' : ''}><summary>${r}</summary>${BOSSES.slice(g * 13, g * 13 + 13).map((b, i) => row(b, g * 13 + i)).join('')}</details>`).join('')}`
   }
   function pokedex() {
     const have = known(), [, lo, hi] = GENS[region]
@@ -296,10 +391,10 @@ export function createArcade(ctx) {
         <div class="ar-log" role="status">${battle.log.map(esc).join('<br>') || 'O que vais fazer?'}${battle.end ? `<br><strong>${esc(battle.end)}</strong>` : ''}</div>
         ${battle.end ? btn('leave', 0, 'Continuar', 'primary-button') : `<div class="ar-grid two">${moves(me).map(([n, t], i) => btn('mv', i, `${n}<small>${t}</small>`, 'primary-button')).join('')}</div>
         <div class="chips">${battle.mine.map((f, i) => (i !== battle.i && f.cur ? btn('sw', i, '⇄ ' + esc(f.n), 'chip') : '')).join('')}</div>
-        <div class="ar-grid two">${battle.boss == null ? btn('ball', 0, 'Poké Ball') + btn('auto', 0, 'Auto') : ''}${btn('potion', 0, `Potion (${qty(0)})`, 'button-secondary', !qty(0) || me.cur === me.max)}${battle.boss == null ? btn('great', 0, `Great Ball (${qty(1)})`, 'button-secondary', !qty(1)) : ''}${me.canMega ? btn('mega', 0, '✦ Mega evoluir') : ''}${btn('leave', 0, 'Fugir')}</div>`}`
+        <div class="ar-grid two">${battle.boss == null ? btn('ball', 0, 'Poké Ball') + btn('auto', 0, 'Auto') : ''}${btn('potion', 0, `Potion (${qty(0)})`, 'button-secondary', !qty(0) || me.cur === me.max || battle.boss >= 117)}${battle.boss == null ? btn('great', 0, `Great Ball (${qty(1)})`, 'button-secondary', !qty(1)) : ''}${me.canMega ? btn('mega', 0, '✦ Mega evoluir') : ''}${btn('leave', 0, 'Fugir')}</div>`}`
     }
     if (menu) return `<h1>Aventura</h1><div class="seg">${btn('tab', 0, 'Jogar', tab === 'play' ? 'on' : '')}${btn('tab', 1, 'Configurações', tab === 'config' ? 'on' : '')}</div>
-      ${tab === 'play' ? `<p class="hint">Kanto · ${Math.min(a.wins, 8) + Math.max(0, Math.min(a.wins - 13, 8))} medalhas · ${a.money || 0} moedas</p>${btn('enter', 0, 'Ir para a aventura', 'primary-button')}`
+      ${tab === 'play' ? `<p class="hint">Kanto · ${Math.min(72, Math.floor(a.wins / 13) * 8 + Math.min(a.wins % 13, 8))}/72 medalhas · ${a.money || 0} moedas</p>${btn('enter', 0, 'Ir para a aventura', 'primary-button')}`
         : `<p class="eyebrow">Dificuldade</p><select id="arDiff" class="pk-input" aria-label="Dificuldade">${['Fácil', 'Normal', 'Difícil'].map((d, i) => `<option value="${i}" ${a.diff === i ? 'selected' : ''}>${d}</option>`).join('')}</select>`}`
     if (shop) return `<h1>Loja</h1><p><strong>${a.money || 0} moedas</strong></p>
         ${ITEMS.map(([n, price, what], i) => !price ? '' : `<div class="ar-row"><span><strong>${n}</strong> <small>${what} · tens ${qty(i)}</small></span>${btn('buy', i, `${price} 🪙`, 'chip', (a.money || 0) < price)}</div>`).join('')}
@@ -311,7 +406,7 @@ export function createArcade(ctx) {
         ${a.team.map((m, i) => row(m, btn('choose', i, pick.sel.includes(i) ? '✓' : '+', pick.sel.includes(i) ? 'chip on' : 'chip', m.lv > lv))).join('')}
         ${btn('fight', 0, `Lutar (${pick.sel.length}/${max})`, 'primary-button', !pick.sel.length)} ${btn('cancel', 0, 'Voltar')}`
     }
-    return `<h1>Aventura</h1><p class="hint">${Math.min(a.wins, 8) + Math.max(0, Math.min(a.wins - 13, 8))} medalhas · ${a.money || 0} moedas</p>
+    return `<h1>Aventura</h1><p class="hint">${Math.min(72, Math.floor(a.wins / 13) * 8 + Math.min(a.wins % 13, 8))}/72 medalhas · ${a.money || 0} moedas</p>
       ${btn('menu', 0, '⚙ Menu do jogo', 'chip')}
       ${view2 === 'map' ? map(a) : view2 === 'dex' ? btn('view', 4, '← Laboratório', 'chip') + pokedex() : view2 === 'quests' ? btn('view', 4, '← Laboratório', 'chip') + quests(a) : place(a)}
       <p class="eyebrow">Equipa</p>${a.team.map((m, i) => row(m, btn('first', i, '↑', 'chip', !i) + btn('store', i, 'Guardar', 'chip', a.team.length < 2))).join('')}
