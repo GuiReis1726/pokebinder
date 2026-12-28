@@ -130,8 +130,12 @@ const STYLE = `<style>
 .ar-biome span{position:absolute;left:8px;bottom:8px;padding:4px 12px;border-radius:99px;background:#000b;color:#fff;font:800 14px/1.4 system-ui}
 .ar-place{position:relative;margin:8px 0;border:3px solid var(--pk-text);border-radius:18px;overflow:hidden;line-height:0}
 .ar-place svg{width:100%;height:270px}.ar-place img{position:absolute;bottom:6px;width:24%;max-width:110px;image-rendering:pixelated}
+.ar-walkmap{display:block;width:100%;max-width:640px;margin:8px auto;border:3px solid var(--pk-text);border-radius:14px;touch-action:manipulation}
+.ar-pad{display:grid;grid-template-columns:repeat(3,64px);justify-content:center;gap:6px}.ar-pad button{height:48px;font-size:18px}
+.ar-pad button:nth-child(1){grid-column:2}.ar-pad button:nth-child(2){grid-row:2;grid-column:1}.ar-pad button:nth-child(3){grid-row:2;grid-column:3}.ar-pad button:nth-child(4){grid-row:2;grid-column:2}
+.ar-map text{font-family:Georgia,serif;fill:#3a2410;stroke:#fdf3d6}
 .ar-map{display:block;width:100%;max-width:640px;margin:10px auto;border:3px solid var(--pk-text);border-radius:18px;background:#5aa9dc}
-.ar-map text{font:700 10px system-ui;fill:#fff;stroke:#1c1c1f;stroke-width:3;paint-order:stroke;text-anchor:middle}
+.ar-map text{font:700 11px Georgia,serif;fill:#3a2410;stroke:#fdf3d6;stroke-width:3;paint-order:stroke;text-anchor:middle}
 .ar-map [data-a]{cursor:pointer}.ar-map .lock{opacity:.5;cursor:default}
 .ar-next{animation:arPulse 1.2s infinite alternate}@keyframes arPulse{from{stroke-width:2}to{stroke-width:9}}
 .ar-walk{animation:arWalk .9s ease-in-out}@keyframes arWalk{from{transform:translate(var(--fx),var(--fy))}}
@@ -206,16 +210,83 @@ const TERRAIN = [
 ]
 const GROUND = ['#4f9a4a', '#b39a78', '#3f9fd0', '#b5d45f', '#8c5142', '#eef5fb', '#d8bd52', '#8676a8']
 const label = (x, y, t) => `<text x="${x}" y="${y}">${t}</text>`
+const many2 = (n, c, rx, ry, seed, fn) => scatter(Math.round(n), c, rx, ry, seed, fn)
+const LAND = 'M38 48L70 22L112 34L150 14L196 8L236 30L262 20L316 40L350 70L340 112L356 150L338 196L352 240L322 270L340 316L312 362L268 372L240 404L196 392L150 408L108 382L112 344L82 332L40 312L18 270L34 232L10 190L30 150L14 104Z'
+const AREA = [[70, 192, 74, 62], [180, 164, 64, 54], [40, 372, 0, 0], [112, 270, 78, 58], [296, 90, 70, 64], [72, 78, 76, 62], [282, 290, 74, 66], [306, 192, 62, 56]]
 const worldMap = lead => `<svg class="ar-map" viewBox="0 0 360 420" role="group" aria-label="Mapa do mundo">
-  <path d="M0 0H360V420H0z" fill="#4f9fb5"/>${scatter(60, [180, 210], 250, 290, 20, (x, y) => P(`M${x} ${y}q4-4 8 0`, 'none', 'stroke="#9fd3de" stroke-width="1"'))}
-  <path d="M40 40Q100 8 150 28Q185 4 220 30Q300 18 338 60Q356 120 340 170Q358 240 326 300Q330 370 260 392Q200 414 140 386Q90 390 100 340Q60 320 30 300Q8 240 26 180Q6 100 40 40Z" fill="#8cc76a" stroke="#f1dc9a" stroke-width="7"/>
-  ${SPOT.map(([x, y], i) => (i === 2 ? '' : scatter(9, [x, y], 30, 24, 40 + i, (px, py) => C(px, py, 24, GROUND[i], .85)))).join('')}
-  ${C(212, 228, 17, '#3f9fd0')}${C(228, 236, 12, '#3f9fd0')}
-  <path d="M185 355Q150 320 122 268Q80 230 72 188Q120 180 182 162Q240 150 294 190Q300 240 272 282Q230 340 185 355M182 162V70M80 88Q120 130 182 120Q240 130 284 96" fill="none" stroke="#f3e2a6" stroke-width="5" stroke-dasharray="9 4"/>
-  ${SPOT.map((c, i) => `<g data-a="zone" data-n="${i}"><ellipse cx="${c[0]}" cy="${c[1]}" rx="46" ry="40" fill="${i === 2 ? GROUND[2] : 'transparent'}"/>${TERRAIN[i](c)}${label(c[0], c[1] + 30, BIOMES[i][0])}</g>`).join('')}
-  <g data-a="view" data-n="1"><ellipse cx="182" cy="56" rx="52" ry="40" fill="transparent"/>${peak(146, 76, 20, '#7a6670', '#fff')}${peak(218, 76, 20, '#7a6670', '#fff')}${P('M162 72V48h8V38l12-10l12 10v10h8v24z', '#f0e4c6')}${P('M156 48h18l-9-12zM190 48h18l-9-12z', '#c0442b')}${P('M176 72v-12q6-8 12 0v12z', '#4a3828')}${P('M182 28V14l14 5l-14 5', '#ee4e26')}${label(182, 88, 'Victory Road')}</g>
-  <g data-a="view" data-n="4"><ellipse cx="185" cy="355" rx="40" ry="30" fill="transparent"/>${P('M164 362v-22h42v22z', '#f7f4ec')}${P('M159 341l26-18l26 18z', '#ee4e26')}${P('M169 346h8v7h-8zM193 346h8v7h-8z', '#3f9fd0')}${P('M181 362v-11h8v11z', '#6b4a32')}${label(185, 376, 'Laboratório')}</g>
+  <defs><filter id="rg" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".055" numOctaves="4" seed="7"/><feDisplacementMap in="SourceGraphic" scale="22" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <filter id="nz"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="4"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 .12 0 0 0 0 .2 0 0 0 .9 -.3"/></filter><clipPath id="ld"><path d="${LAND}"/></clipPath></defs>
+  <path d="M0 0H360V420H0z" fill="#5e9ea6"/><path d="M0 0H360V420H0z" filter="url(#nz)"/>
+  <g filter="url(#rg)" pointer-events="none"><path d="${LAND}" fill="#8db04a" stroke="#e6d29a" stroke-width="6"/>
+  <g clip-path="url(#ld)">${AREA.map(([x, y, rx, ry], i) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${GROUND[i]}"/>`).join('')}</g>
+  <path d="M180 60Q150 110 176 126T128 214Q150 250 214 232T222 320T260 404" fill="none" stroke="#4aa3cf" stroke-width="3.5"/>${C(214, 232, 17, '#4aa3cf')}${C(232, 240, 11, '#4aa3cf')}</g>
+  <path d="M0 0H360V420H0z" filter="url(#nz)" clip-path="url(#ld)" opacity=".5" pointer-events="none"/>
+  <g pointer-events="none">${many2(90, [180, 215], 150, 170, 300, tree)}${many2(14, [130, 130], 40, 34, 500, (x, y) => peak(x, y, 9, '#8a7460'))}${many2(14, [236, 134], 38, 40, 600, (x, y) => peak(x, y, 9, '#8a7460'))}</g>
+  <path d="M185 355Q150 320 122 268Q80 230 72 188Q120 180 182 162Q240 150 294 190Q300 240 272 282Q230 340 185 355M182 162V70M80 88Q120 130 182 120Q240 130 284 96" fill="none" stroke="#5a3d22" stroke-width="1.6" stroke-dasharray="4 3"/>
+  ${SPOT.map((c, i) => `<g data-a="zone" data-n="${i}"><ellipse cx="${c[0]}" cy="${c[1]}" rx="42" ry="36" fill="transparent"/>${TERRAIN[i](c)}${label(c[0], c[1] + 30, BIOMES[i][0])}</g>`).join('')}
+  <g data-a="view" data-n="1"><ellipse cx="182" cy="56" rx="52" ry="40" fill="transparent"/>${[134, 150, 214, 232].map((x, i) => peak(x, 74 + i % 2 * 8, 17, '#75656c', '#fff')).join('')}${P('M162 72V48h8V38l12-10l12 10v10h8v24z', '#f0e4c6', 'stroke="#4a3828"')}${P('M156 48h18l-9-12zM190 48h18l-9-12z', '#c0442b')}${P('M176 72v-12q6-8 12 0v12z', '#4a3828')}${P('M182 28V14l14 5l-14 5', '#ee4e26')}${label(182, 92, 'Victory Road')}</g>
+  <g data-a="view" data-n="4"><ellipse cx="185" cy="355" rx="40" ry="30" fill="transparent"/>${P('M164 362v-22h42v22z', '#f7f4ec', 'stroke="#4a3828"')}${P('M159 341l26-18l26 18z', '#ee4e26')}${P('M169 346h8v7h-8zM193 346h8v7h-8z', '#3f9fd0')}${P('M181 362v-11h8v11z', '#6b4a32')}${label(185, 376, 'Laboratório')}</g>
   <image class="ar-walk ar-bob" style="--fx:${lead.fx}px;--fy:${lead.fy}px" pointer-events="none" href="${IMG}${lead.id}.png" x="${lead.x - 24}" y="${lead.y - 40}" width="48" height="48"/></svg>`
+// habitats onde se anda: 11×9 casas. 0 = caminho, 1 = erva (há encontros), 2 = obstáculo
+const tile = (b, x, y) => (x === 5 || y === 4 ? (rand(b * 71 + x * 13 + y) < 0.3 ? 1 : 0) : rand(b * 97 + x * 31 + y * 7) < 0.2 ? 2 : rand(b * 53 + (x >> 1) * 17 + (y >> 1) * 5) < 0.6 ? 1 : 0)
+const ROCK = [(x, y) => tree(x, y - 3) + tree(x - 7, y + 6) + tree(x + 7, y + 6), (x, y) => peak(x, y + 12, 14, '#6b5540'), (x, y) => peak(x, y + 10, 12, '#5d6b78'), (x, y) => tree(x, y) + tree(x + 6, y + 7), (x, y) => peak(x, y + 12, 14, '#3d2a28', '#ff6b1a'), (x, y) => pine(x, y + 6, 24, '#3d6b66'), (x, y) => P(`M${x - 11} ${y - 10}h22v22h-22z`, '#59606e') + P(`M${x + 2} ${y - 8}l-8 11h6l-3 8l10-12h-6z`, '#ffe45c'), (x, y) => P(`M${x - 9} ${y + 12}v-16q9-13 18 0v16z`, '#d9d5e8')]
+const walkMap = (b, pos, lead) => `<svg class="ar-walkmap" viewBox="0 0 352 288" aria-label="${BIOMES[b][0]}">${Array.from({ length: 99 }, (_, k) => {
+  const x = k % 11, y = Math.floor(k / 11), t = tile(b, x, y), cx = x * 32 + 16, cy = y * 32 + 16
+  return `<rect x="${x * 32}" y="${y * 32}" width="33" height="33" fill="${GROUND[b]}" data-x="${x}" data-y="${y}"/>` + `<g pointer-events="none">${(x + y) % 2 ? `<path d="M${x * 32} ${y * 32}h32v32h-32z" fill="#0001"/>` : ''}${t === 2 ? ROCK[b](cx, cy) : t === 1 ? [[-8, -3], [6, 4], [-4, 11]].map(([dx, dy]) => P(`M${cx + dx - 5} ${cy + dy}l2-8l3 5l3-7l3 10z`, '#0005')).join('') : C(cx + 7, cy - 6, 1.6, '#fff', .5)}</g>`
+}).join('')}<image id="arMe" pointer-events="none" href="${IMG}${lead}.png" x="${pos[0] * 32 - 8}" y="${pos[1] * 32 - 18}" width="48" height="48"/></svg>`
+// rua do laboratório: um edifício por serviço [ação, número, nome, x, y da base, largura, parede, telhado, emblema]
+const HOUSES = [
+  ['view', 6, 'Breeding', 62, 148, 80, '#fff1c4', '#e3a21a', (x, y) => P(`M${x} ${y - 9}c9 0 12 19 0 19s-9-19 0-19z`, '#fff', 'stroke="#4a3828"') + C(x - 2, y + 2, 2, '#7ac74c')],
+  ['view', 2, 'Pokédex', 180, 132, 96, '#e3e7ee', '#59606e', (x, y) => P(`M${x - 14} ${y - 8}h28v18h-28z`, '#6ee7a8', 'stroke="#245"')],
+  ['shop', 1, 'Loja', 298, 148, 80, '#dcecfb', '#2d7fd0', (x, y) => P(`M${x - 8} ${y - 3}h16l-2 13h-12z`, '#2d7fd0') + P(`M${x - 4} ${y - 3}q4-11 8 0`, 'none', 'stroke="#2d7fd0" stroke-width="2"')],
+  ['view', 5, 'Pokécenter', 82, 278, 128, '#fff', '#e5332f', (x, y) => C(x, y, 12, '#fff') + P(`M${x - 3} ${y - 9}h6v6h6v6h-6v6h-6v-6h-6v-6h6z`, '#e5332f')],
+  ['view', 3, 'Missões', 278, 278, 128, '#e8cfa0', '#8a5a32', (x, y) => P(`M${x - 13} ${y - 10}h26v20h-26z`, '#c9a06a', 'stroke="#4a3828"') + P(`M${x - 9} ${y - 6}h7v9h-7zM${x + 2} ${y - 4}h7v9h-7z`, '#fffbe8')]
+]
+const house = ([act, n, name, x, y, w, wall, roof, emblem]) => {
+  const h = w * .56, l = x - w / 2, top = y - h, ink = 'stroke="#4a3828" stroke-width="2"'
+  return `<g data-a="${act}" data-n="${n}"><ellipse cx="${x}" cy="${y}" rx="${w * .6}" ry="7" fill="#0003"/>${P(`M${l} ${y}V${top}h${w}V${y}z`, wall, ink)}
+    ${P(`M${l - 7} ${top + 4}L${l + w * .18} ${top - w * .24}H${l + w * .82}L${l + w + 7} ${top + 4}z`, roof, ink)}
+    ${P(`M${x - w * .09} ${y}v-${h * .42}h${w * .18}v${h * .42}z`, '#6b4a32', ink)}
+    ${[-.3, .3].map(d => P(`M${x + d * w - w * .1} ${y - h * .5}h${w * .2}v${h * .26}h-${w * .2}z`, '#8fd0f5', ink)).join('')}
+    ${emblem(x, top - 2)}<text x="${x}" y="${y + 17}">${name}</text></g>`
+}
+// rua em pixel art, desenhada ponto a ponto num canvas pequeno e ampliada
+let streetUrl = ''
+function street() {
+  if (streetUrl) return streetUrl
+  const cv = document.createElement('canvas'); cv.width = 180; cv.height = 165
+  const g = cv.getContext('2d'), R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)) }
+  const speck = (x, y, w, h, n, c, seed, pw = 1, ph = 1) => { for (let i = 0; i < n; i++) R(x + rand(seed + i) * (w - pw), y + rand(seed + i + 500) * (h - ph), pw, ph, c) }
+  const ball = (x, y, r, c) => { for (let k = -r; k <= r; k++) { const w = Math.round(Math.sqrt(r * r - k * k)); R(x - w, y + k, w * 2 + 1, 1, c) } }
+  const oak = (x, y) => { ball(x, y + 9, 7, '#0003'); R(x - 2, y + 2, 4, 8, '#5a3a22'); ball(x, y, 9, '#173d2c'); ball(x - 1, y - 1, 8, '#2c6b3f'); ball(x - 3, y - 3, 5, '#44904a'); speck(x - 7, y - 8, 11, 9, 9, '#7cc05a', x + y) }
+  R(0, 0, 180, 165, '#5ca04c'); speck(0, 0, 180, 165, 700, '#6fb357', 1, 1, 2); speck(0, 0, 180, 165, 450, '#4b8a41', 2)
+  for (let x = 4; x < 190; x += 13) { oak(x, 9); oak(x + 6, 17) }
+  const road = (x, y, w, h) => { R(x - 1, y - 1, w + 2, h + 2, '#a8864f'); R(x, y, w, h, '#dcc084'); speck(x, y, w, h, w * h / 14, '#c9a96c', x + y, 2, 1); speck(x, y, w, h, w * h / 30, '#efd9a4', x + y + 9) }
+  road(4, 77, 172, 9); road(4, 145, 172, 10); road(81, 66, 18, 99)
+  const house = (cx, base, w, h, roof, dark, light, wall) => {
+    const l = cx - w / 2, eave = base - h, top = eave - Math.round(w * .34)
+    R(l + 3, base - 2, w + 3, 5, '#0004')
+    R(l, eave, w, h, '#3b2a20'); R(l + 1, eave, w - 2, h - 1, wall); R(l + w - 6, eave, 5, h - 1, '#0002'); R(l + 1, eave, w - 2, 3, '#0003'); R(l + 1, base - 4, w - 2, 3, '#8a8078')
+    for (let y = top; y < eave + 2; y++) { const t = (y - top) / (eave - top), half = w * .34 + t * (w * .22); R(cx - half - 1, y, half * 2 + 2, 1, '#3b2a20'); R(cx - half, y, half * 2, 1, (y - top) % 4 === 3 ? dark : roof)
+      for (let x = cx - half + ((y - top) % 8 < 4 ? 2 : 5); x < cx + half - 1; x += 6) R(x, y, 1, 1, dark) }
+    R(cx - w * .34, top, w * .68, 2, light); R(cx - w * .56, eave + 2, w * 1.12, 1, '#3b2a20')
+    const dy = base - 14; R(cx - 6, dy, 12, 14, '#3b2a20'); R(cx - 5, dy + 1, 10, 13, '#8a5a34'); R(cx - 5, dy + 1, 4, 13, '#a9744a'); R(cx + 2, dy + 7, 1, 2, '#ffd86b'); R(cx - 8, base, 16, 2, '#b9b0a4')
+    for (const x of [l + 4, l + w - 15]) { R(x, eave + 7, 11, 10, '#3b2a20'); R(x + 1, eave + 8, 9, 8, '#4f8fc0'); R(x + 1, eave + 8, 9, 3, '#9fd4ee'); R(x + 2, eave + 9, 2, 5, '#e6f8ff'); R(x + 5, eave + 8, 1, 8, '#3b2a20'); R(x - 1, eave + 17, 13, 2, '#e8ddc8') }
+  }
+  const sign = (cx, y, c) => { R(cx - 8, y - 7, 16, 14, '#3b2a20'); R(cx - 7, y - 6, 14, 12, '#f6f1e4'); R(cx - 7, y + 4, 14, 2, c) }
+  house(31, 72, 40, 22, '#d9962b', '#a86c17', '#f6c45a', '#f3e2b8'); sign(31, 41, '#d9962b'); ball(31, 40, 3, '#3b2a20'); ball(31, 40, 2, '#fff'); R(30, 39, 2, 2, '#6cbf4a')
+  house(90, 66, 48, 23, '#66758c', '#46536a', '#97a6bd', '#d8dde6'); sign(90, 33, '#66758c'); R(85, 29, 10, 7, '#1d4a44'); R(86, 30, 8, 5, '#6ee7a8')
+  house(149, 72, 40, 22, '#3577c4', '#245590', '#6da9e8', '#dbe9f7'); sign(149, 41, '#3577c4'); R(145, 38, 8, 6, '#3577c4'); R(147, 36, 4, 2, '#3b2a20')
+  house(42, 139, 62, 27, '#d8453a', '#a52d27', '#f47a68', '#f7f2ea'); sign(42, 96, '#d8453a'); R(40, 91, 4, 10, '#d8453a'); R(37, 94, 10, 4, '#d8453a')
+  house(138, 139, 62, 27, '#8a5a36', '#633d22', '#b9835a', '#e4c795'); sign(138, 96, '#8a5a36'); R(134, 91, 8, 10, '#fff8dc'); R(136, 93, 4, 1, '#8a5a36'); R(136, 96, 4, 1, '#8a5a36')
+  for (let i = 0; i < 26; i++) { const x = 6 + rand(i + 40) * 66 + (i % 2) * 96, y = 157 + rand(i + 70) * 6; R(x, y, 3, 3, ['#fff', '#ffd43b', '#ff7d92'][i % 3]); R(x + 1, y + 1, 1, 1, '#c0551f') }
+  oak(3, 112); oak(177, 112); oak(5, 134); oak(175, 134)
+  return (streetUrl = cv.toDataURL())
+}
+// [ação, número, nome, área tocável: x, y, largura, altura]
+const DOORS = [['view', 6, 'Breeding', 18, 46, 88, 100], ['view', 2, 'Pokédex', 128, 30, 104, 104], ['shop', 1, 'Loja', 254, 46, 88, 100], ['view', 5, 'Pokécenter', 16, 160, 136, 120], ['view', 3, 'Missões', 208, 160, 136, 120]]
+const lab = () => `<svg class="ar-map" viewBox="0 0 360 330" role="group" aria-label="Rua do laboratório"><image href="${street()}" width="360" height="330" style="image-rendering:pixelated"/>
+  ${DOORS.map(([a, n, name, x, y, w, h]) => `<g data-a="${a}" data-n="${n}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent"/><text x="${x + w / 2}" y="${y + h + 9}">${name}</text></g>`).join('')}</svg>`
 const scene = i => { const [a, b, draw] = SCENES[i]; return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 160" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="sk${i}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><path d="M0 0H360V160H0z" fill="url(#sk${i})"/>${draw()}</svg>` }
 const MEGA = { 3: 10033, 6: 10034, 9: 10036, 65: 10037, 94: 10038, 130: 10041, 150: 10043, 254: 10065, 257: 10050, 260: 10064, 448: 10059 }
 const has = (list, t) => (list || '').split(' ').includes(t)
@@ -226,7 +297,7 @@ export function createArcade(ctx) {
   const A = () => ctx.getData().arcade
   let dex = {}, battle = null, pick = null, note = '', shop = false, here = [185, 355], from = here
   try { dex = JSON.parse(localStorage.getItem('rr-arc-dex')) || {} } catch {}
-  let bio = null, menu = 'start', tab = 'play', walking = false, view2 = 'map', region = 0
+  let at = [5, 4], parents = [], bio = null, menu = 'start', tab = 'play', walking = false, view2 = 'map', region = 0
   const pools = {}, spc = {}
   const json = async u => { const r = await fetch('https://pokeapi.co/api/v2/' + u); if (!r.ok) throw new Error('api'); return r.json() }
   const idOf = u => Number(u.split('/').filter(Boolean).pop())
@@ -255,6 +326,30 @@ export function createArcade(ctx) {
       if (!sp.rare && Math.random() < Math.max(0.03, sp.rate / 255) * (sp.evolved ? 0.25 : 1)) return { id }
     }
     return { id: pools[b].find(i => spc[i] && !spc[i].rare) }
+  }
+  function step(d, to) {
+    if (battle || note || view2 !== 'place' || !document.querySelector('.ar-walkmap')) return
+    const [dx, dy] = [[0, -1], [-1, 0], [1, 0], [0, 1]][d], x = at[0] + dx, y = at[1] + dy
+    if (x < 0 || y < 0 || x > 10 || y > 8 || tile(bio, x, y) === 2) return
+    at = [x, y]
+    const me = document.getElementById('arMe'); me.setAttribute('x', x * 32 - 8); me.setAttribute('y', y * 32 - 18)
+    const egg = A().egg; if (egg && egg.left > 0) { egg.left--; if (!egg.left) { note = 'O ovo está pronto! Vai ao Breeding, no Laboratório.'; save(); return render() } }
+    if (tile(bio, x, y) === 1 && Math.random() < 0.12) { if (egg) save(); explore(bio) }
+  }
+  document.addEventListener('keydown', e => { const d = ['ArrowUp', 'ArrowLeft', 'ArrowRight', 'ArrowDown'].indexOf(e.key); if (d >= 0 && ctx.view.page === 'arcade' && document.querySelector('.ar-walkmap')) { e.preventDefault(); step(d) } })
+  async function lay() {
+    const a = A(), [m, o] = parents.map(i => a.team[i])
+    try {
+      await need([m.id, o.id]); const sp = await species(m.id)
+      if (sp.rare || (await species(o.id)).rare) note = 'Os lendários e míticos não põem ovos.'
+      else if (!dex[m.id].t.some(t => dex[o.id].t.includes(t))) note = 'Estes dois não combinam: têm de partilhar um tipo.'
+      else { const base = sp.chain ? idOf((await (await fetch(sp.chain)).json()).chain.species.url) : m.id; a.egg = { id: base, left: 80 }; parents = []; note = ''; save() }
+    } catch { note = 'Não consegui obter os dados da PokéAPI.' }
+    render()
+  }
+  function breed(a) {
+    if (a.egg) return `<p>Ovo: ${a.egg.left ? `faltam <strong>${a.egg.left}</strong> passos nos habitats.` : 'pronto a abrir!'}</p>${a.egg.left ? '' : btn('hatch', 0, 'Abrir o ovo', 'primary-button')}`
+    return `<p class="hint">Escolhe dois Pokémon da equipa que partilhem um tipo. O ovo é da família do primeiro.</p>${a.team.map((m, i) => row(m, btn('parent', i, parents.includes(i) ? String(parents.indexOf(i) + 1) : '+', parents.includes(i) ? 'chip on' : 'chip'))).join('')}${btn('lay', 0, 'Criar ovo', 'primary-button', parents.length !== 2)}`
   }
   async function explore(b) {
     note = 'A procurar Pokémon…'; render()
@@ -364,8 +459,11 @@ export function createArcade(ctx) {
   const WILDLIFE = [[10, 43, 25], [74, 41, 95], [72, 120, 129], [16, 52, 133], [58, 4, 77], [86, 220, 215], [100, 81, 25], [92, 63, 198]]
   function place(a) {
     const back = btn('view', 0, '← Mapa', 'chip')
-    if (view2 === 'place') return `${back}<h2>${BIOMES[bio][0]}</h2>${local(bio, WILDLIFE[bio])}${btn('search', 0, 'Procurar Pokémon', 'primary-button')}`
-    if (view2 === 'lab') return `${back}<h2>Laboratório</h2>${local(9, [1, 4, 7])}<div class="ar-grid">${btn('view', 3, 'Missões')}${btn('shop', 1, 'Loja e mochila')}${btn('view', 2, 'Pokédex')}</div>`
+    const up = btn('view', 4, '← Laboratório', 'chip')
+    if (view2 === 'place') return `${back}<h2>${BIOMES[bio][0]}</h2>${walkMap(bio, at, a.team[0].id)}<div class="ar-pad">${['▲', '◀', '▶', '▼'].map((c, d) => btn('step', d, c)).join('')}</div><p class="hint">Anda com as setas ou tocando ao lado do teu Pokémon. Os encontros acontecem na erva.</p>`
+    if (view2 === 'lab') return `${back}<h2>Laboratório</h2>${lab()}<p class="hint">Toca num edifício.</p>`
+    if (view2 === 'center') return `${up}<h2>Pokécenter</h2><p class="hint">A tua equipa está recuperada. Organiza-a aqui em baixo.</p>`
+    if (view2 === 'breed') return `${up}<h2>Breeding</h2>${breed(a)}`
     const row = (b, i) => btn('boss', i, `${face(i, 48)}${i < a.wins ? '✓ ' : i > a.wins ? '🔒 ' : ''}${esc(b[0])}<small>máx. ${b[1]} · nível máx. ${b[2]}</small>`, 'ar-boss', i > a.wins)
     return `${back}<h2>Victory Road</h2>${local(8, [])}${BOSSES[a.wins] ? `<p class="eyebrow">Próximo desafio</p>${row(BOSSES[a.wins], a.wins)}` : ''}${['Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Unova', 'Kalos', 'Alola', 'Galar', 'Paldea', 'Torneio final'].map((r, g) => `<details ${Math.floor(a.wins / 13) === g ? 'open' : ''}><summary>${r}</summary>${BOSSES.slice(g * 13, g * 13 + 13).map((b, i) => row(b, g * 13 + i)).join('')}</details>`).join('')}`
   }
@@ -414,10 +512,13 @@ export function createArcade(ctx) {
   }
   function act(k, n) {
     const a = A()
-    if (k === 'search') return explore(bio)
+    if (k === 'step') return step(n)
+    if (k === 'lay') return lay()
+    if (k === 'parent') { const i = parents.indexOf(n); if (i >= 0) parents.splice(i, 1); else if (parents.length < 2) parents.push(n) }
+    if (k === 'hatch' && a.egg && !a.egg.left) { const id = a.egg.id; (a.team.length < 6 ? a.team : a.box).push({ id, lv: 5, xp: 0 }); register(id); delete a.egg; save(); need([id]).then(render).catch(() => {}) }
     if (k === 'zone') {
       if (walking) return
-      bio = n; from = here; here = SPOT[n]; walking = true; render()
+      bio = n; at = [5, 4]; note = ''; from = here; here = SPOT[n]; walking = true; render()
       return void setTimeout(() => { walking = false; view2 = 'place'; render() }, 900)
     }
     if (k === 'boss') bio = null
@@ -427,7 +528,7 @@ export function createArcade(ctx) {
     else if (k === 'choose') { const s = pick.sel, i = s.indexOf(n); if (i >= 0) s.splice(i, 1); else if (s.length < BOSSES[pick.boss][1]) s.push(n) }
     else if (k === 'fight') return start(BOSSES[pick.boss][3].split(' ').map(x => { const [id, lv] = x.split(':').map(Number); return { id, lv: scale(lv) } }), pick.sel.map(i => a.team[i]), pick.boss)
     else if (k === 'cancel') pick = null
-    else if (k === 'view') view2 = ['map', 'bosses', 'dex', 'quests', 'lab'][n]
+    else if (k === 'view') view2 = ['map', 'bosses', 'dex', 'quests', 'lab', 'center', 'breed'][n]
     else if (k === 'region') region = n
     else if (k === 'claim') { (a.quests ||= {})[n] = 1; Object.entries(QUESTS[n][5] || {}).forEach(([i, q]) => give(Number(i), q)); save() }
     else if (k === 'tab') tab = n ? 'config' : 'play'
@@ -452,6 +553,7 @@ export function createArcade(ctx) {
     if (!document.querySelector('.ar') && !battle) { menu = 'start'; tab = 'play'; shop = false; pick = null }
     renderShell(`${STYLE}<div class="pk ar"><button class="back-button" data-a="hub">← Pokémon</button>${note ? `<p class="hint">${esc(note)}</p>` : ''}${screen()}</div>`, 'pokemon')
     const root = document.querySelector('.ar')
+    root.querySelector('.ar-walkmap')?.addEventListener('click', e => { const c = e.target.dataset; if (c.x == null) return; const dx = c.x - at[0], dy = c.y - at[1]; if (dx || dy) step(Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 1 : 2) : dy < 0 ? 0 : 3) })
     root.addEventListener('click', e => { const t = e.target.closest('[data-a]'); if (!t) return; if (t.dataset.a === 'hub') shop = false; if (t.dataset.a === 'hub') return go('pokemon'); act(t.dataset.a, Number(t.dataset.n)) })
     root.querySelector('#arDiff')?.addEventListener('change', e => { if (A()) { A().diff = Number(e.target.value); save() } })
     const a = A(), missing = a ? [...a.team, ...a.box].map(m => m.id).filter(i => !dex[i]) : []
