@@ -361,7 +361,7 @@ export function createArcade(ctx) {
   const A = () => ctx.getData().arcade
   let dex = {}, battle = null, pick = null, note = '', shop = false, here = [185, 355], from = here
   try { dex = JSON.parse(localStorage.getItem('rr-arc-dex')) || {} } catch {}
-  let at = [5, 4], parents = [], bio = null, menu = 'start', tab = 'play', walking = false, view2 = 'map', region = 0
+  let dry = 0, at = [5, 4], parents = [], bio = null, menu = 'start', tab = 'play', walking = false, view2 = 'map', region = 0
   const pools = {}, spc = {}
   const json = async u => { const r = await fetch('https://pokeapi.co/api/v2/' + u); if (!r.ok) throw new Error('api'); return r.json() }
   const idOf = u => Number(u.split('/').filter(Boolean).pop())
@@ -391,6 +391,9 @@ export function createArcade(ctx) {
     }
     return { id: pools[b].find(i => spc[i] && !spc[i].rare) }
   }
+  const noZoom = document.createElement('style')
+  noZoom.textContent = 'html{touch-action:manipulation}.ar-pad,.ar-walkmap{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}'
+  document.head.appendChild(noZoom)
   function step(d, to) {
     if (battle || note || view2 !== 'place' || !document.querySelector('.ar-walkmap')) return
     const [dx, dy] = [[0, -1], [-1, 0], [1, 0], [0, 1]][d], x = at[0] + dx, y = at[1] + dy
@@ -398,7 +401,7 @@ export function createArcade(ctx) {
     at = [x, y]
     const me = document.getElementById('arMe'); me.setAttribute('x', x * 32 - 8); me.setAttribute('y', y * 32 - 18)
     const egg = A().egg; if (egg && egg.left > 0) { egg.left--; if (!egg.left) { note = 'O ovo está pronto! Vai ao Breeding, no Laboratório.'; save(); return render() } }
-    if (tile(bio, x, y) === 1 && Math.random() < 0.12) { if (egg) save(); explore(bio) }
+    if (tile(bio, x, y) === 1 && (++dry >= 6 || Math.random() < 0.25)) { dry = 0; if (egg) save(); explore(bio) }
   }
   document.addEventListener('keydown', e => { const d = ['ArrowUp', 'ArrowLeft', 'ArrowRight', 'ArrowDown'].indexOf(e.key); if (d >= 0 && ctx.view.page === 'arcade' && document.querySelector('.ar-walkmap')) { e.preventDefault(); step(d) } })
   async function lay() {
