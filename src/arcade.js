@@ -134,6 +134,7 @@ const STYLE = `<style>
 .ar-pad{display:grid;grid-template-columns:repeat(3,64px);justify-content:center;gap:6px}.ar-pad button{height:48px;font-size:18px}
 .ar-pad button:nth-child(1){grid-column:2}.ar-pad button:nth-child(2){grid-row:2;grid-column:1}.ar-pad button:nth-child(3){grid-row:2;grid-column:3}.ar-pad button:nth-child(4){grid-row:2;grid-column:2}
 .ar-map text{font-family:Georgia,serif;fill:#3a2410;stroke:#fdf3d6}
+.ar-scroll{animation:arScroll 1.4s ease-out}@keyframes arScroll{from{transform:translateY(-96px)}}
 .ar-map{display:block;width:100%;max-width:640px;margin:10px auto;border:3px solid var(--pk-text);border-radius:18px;background:#5aa9dc}
 .ar-map text{font:700 11px Georgia,serif;fill:#3a2410;stroke:#fdf3d6;stroke-width:3;paint-order:stroke;text-anchor:middle}
 .ar-map [data-a]{cursor:pointer}.ar-map .lock{opacity:.5;cursor:default}
@@ -214,25 +215,17 @@ const many2 = (n, c, rx, ry, seed, fn) => scatter(Math.round(n), c, rx, ry, seed
 const LAND = 'M38 48L70 22L112 34L150 14L196 8L236 30L262 20L316 40L350 70L340 112L356 150L338 196L352 240L322 270L340 316L312 362L268 372L240 404L196 392L150 408L108 382L112 344L82 332L40 312L18 270L34 232L10 190L30 150L14 104Z'
 const AREA = [[70, 192, 74, 62], [180, 164, 64, 54], [40, 372, 0, 0], [112, 270, 78, 58], [296, 90, 70, 64], [72, 78, 76, 62], [282, 290, 74, 66], [306, 192, 62, 56]]
 const worldMap = lead => `<svg class="ar-map" viewBox="0 0 360 420" role="group" aria-label="Mapa do mundo">
-  <defs><filter id="rg" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".055" numOctaves="4" seed="7"/><feDisplacementMap in="SourceGraphic" scale="22" xChannelSelector="R" yChannelSelector="G"/></filter>
-  <filter id="nz"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="4"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 .12 0 0 0 0 .2 0 0 0 .9 -.3"/></filter><clipPath id="ld"><path d="${LAND}"/></clipPath></defs>
-  <path d="M0 0H360V420H0z" fill="#5e9ea6"/><path d="M0 0H360V420H0z" filter="url(#nz)"/>
-  <g filter="url(#rg)" pointer-events="none"><path d="${LAND}" fill="#8db04a" stroke="#e6d29a" stroke-width="6"/>
-  <g clip-path="url(#ld)">${AREA.map(([x, y, rx, ry], i) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${GROUND[i]}"/>`).join('')}</g>
-  <path d="M180 60Q150 110 176 126T128 214Q150 250 214 232T222 320T260 404" fill="none" stroke="#4aa3cf" stroke-width="3.5"/>${C(214, 232, 17, '#4aa3cf')}${C(232, 240, 11, '#4aa3cf')}</g>
-  <path d="M0 0H360V420H0z" filter="url(#nz)" clip-path="url(#ld)" opacity=".5" pointer-events="none"/>
-  <g pointer-events="none">${many2(90, [180, 215], 150, 170, 300, tree)}${many2(14, [130, 130], 40, 34, 500, (x, y) => peak(x, y, 9, '#8a7460'))}${many2(14, [236, 134], 38, 40, 600, (x, y) => peak(x, y, 9, '#8a7460'))}</g>
-  <path d="M185 355Q150 320 122 268Q80 230 72 188Q120 180 182 162Q240 150 294 190Q300 240 272 282Q230 340 185 355M182 162V70M80 88Q120 130 182 120Q240 130 284 96" fill="none" stroke="#5a3d22" stroke-width="1.6" stroke-dasharray="4 3"/>
-  ${SPOT.map((c, i) => `<g data-a="zone" data-n="${i}"><ellipse cx="${c[0]}" cy="${c[1]}" rx="42" ry="36" fill="transparent"/>${TERRAIN[i](c)}${label(c[0], c[1] + 30, BIOMES[i][0])}</g>`).join('')}
-  <g data-a="view" data-n="1"><ellipse cx="182" cy="56" rx="52" ry="40" fill="transparent"/>${[134, 150, 214, 232].map((x, i) => peak(x, 74 + i % 2 * 8, 17, '#75656c', '#fff')).join('')}${P('M162 72V48h8V38l12-10l12 10v10h8v24z', '#f0e4c6', 'stroke="#4a3828"')}${P('M156 48h18l-9-12zM190 48h18l-9-12z', '#c0442b')}${P('M176 72v-12q6-8 12 0v12z', '#4a3828')}${P('M182 28V14l14 5l-14 5', '#ee4e26')}${label(182, 92, 'Victory Road')}</g>
-  <g data-a="view" data-n="4"><ellipse cx="185" cy="355" rx="40" ry="30" fill="transparent"/>${P('M164 362v-22h42v22z', '#f7f4ec', 'stroke="#4a3828"')}${P('M159 341l26-18l26 18z', '#ee4e26')}${P('M169 346h8v7h-8zM193 346h8v7h-8z', '#3f9fd0')}${P('M181 362v-11h8v11z', '#6b4a32')}${label(185, 376, 'Laboratório')}</g>
+  <image href="${worldPx()}" width="360" height="420" style="image-rendering:pixelated"/>
+  ${SPOT.map((c, i) => `<g data-a="zone" data-n="${i}"><ellipse cx="${c[0]}" cy="${c[1]}" rx="42" ry="36" fill="transparent"/>${label(c[0], c[1] + 30, BIOMES[i][0])}</g>`).join('')}
+  <g data-a="view" data-n="1"><ellipse cx="182" cy="56" rx="52" ry="40" fill="transparent"/>${label(182, 96, 'Victory Road')}</g>
+  <g data-a="view" data-n="4"><ellipse cx="185" cy="355" rx="40" ry="30" fill="transparent"/>${label(185, 384, 'Laboratório')}</g>
   <image class="ar-walk ar-bob" style="--fx:${lead.fx}px;--fy:${lead.fy}px" pointer-events="none" href="${IMG}${lead.id}.png" x="${lead.x - 24}" y="${lead.y - 40}" width="48" height="48"/></svg>`
 // habitats onde se anda: 11×9 casas. 0 = caminho, 1 = erva (há encontros), 2 = obstáculo
 const tile = (b, x, y) => (x === 5 || y === 4 ? (rand(b * 71 + x * 13 + y) < 0.3 ? 1 : 0) : rand(b * 97 + x * 31 + y * 7) < 0.2 ? 2 : rand(b * 53 + (x >> 1) * 17 + (y >> 1) * 5) < 0.6 ? 1 : 0)
 const ROCK = [(x, y) => tree(x, y - 3) + tree(x - 7, y + 6) + tree(x + 7, y + 6), (x, y) => peak(x, y + 12, 14, '#6b5540'), (x, y) => peak(x, y + 10, 12, '#5d6b78'), (x, y) => tree(x, y) + tree(x + 6, y + 7), (x, y) => peak(x, y + 12, 14, '#3d2a28', '#ff6b1a'), (x, y) => pine(x, y + 6, 24, '#3d6b66'), (x, y) => P(`M${x - 11} ${y - 10}h22v22h-22z`, '#59606e') + P(`M${x + 2} ${y - 8}l-8 11h6l-3 8l10-12h-6z`, '#ffe45c'), (x, y) => P(`M${x - 9} ${y + 12}v-16q9-13 18 0v16z`, '#d9d5e8')]
-const walkMap = (b, pos, lead) => `<svg class="ar-walkmap" viewBox="0 0 352 288" aria-label="${BIOMES[b][0]}">${Array.from({ length: 99 }, (_, k) => {
-  const x = k % 11, y = Math.floor(k / 11), t = tile(b, x, y), cx = x * 32 + 16, cy = y * 32 + 16
-  return `<rect x="${x * 32}" y="${y * 32}" width="33" height="33" fill="${GROUND[b]}" data-x="${x}" data-y="${y}"/>` + `<g pointer-events="none">${(x + y) % 2 ? `<path d="M${x * 32} ${y * 32}h32v32h-32z" fill="#0001"/>` : ''}${t === 2 ? ROCK[b](cx, cy) : t === 1 ? [[-8, -3], [6, 4], [-4, 11]].map(([dx, dy]) => P(`M${cx + dx - 5} ${cy + dy}l2-8l3 5l3-7l3 10z`, '#0005')).join('') : C(cx + 7, cy - 6, 1.6, '#fff', .5)}</g>`
+const walkMap = (b, pos, lead) => `<svg class="ar-walkmap" viewBox="0 0 352 288" aria-label="${BIOMES[b][0]}"><image href="${habitat(b)}" width="352" height="288" style="image-rendering:pixelated"/>${Array.from({ length: 99 }, (_, k) => {
+  const x = k % 11, y = Math.floor(k / 11)
+  return `<rect x="${x * 32}" y="${y * 32}" width="32" height="32" fill="transparent" data-x="${x}" data-y="${y}"/>`
 }).join('')}<image id="arMe" pointer-events="none" href="${IMG}${lead}.png" x="${pos[0] * 32 - 8}" y="${pos[1] * 32 - 18}" width="48" height="48"/></svg>`
 // rua do laboratório: um edifício por serviço [ação, número, nome, x, y da base, largura, parede, telhado, emblema]
 const HOUSES = [
@@ -250,6 +243,77 @@ const house = ([act, n, name, x, y, w, wall, roof, emblem]) => {
     ${[-.3, .3].map(d => P(`M${x + d * w - w * .1} ${y - h * .5}h${w * .2}v${h * .26}h-${w * .2}z`, '#8fd0f5', ink)).join('')}
     ${emblem(x, top - 2)}<text x="${x}" y="${y + 17}">${name}</text></g>`
 }
+// ---------- pixel art: tudo é desenhado num canvas pequeno e ampliado ----------
+const PX = {}
+function px(key, W, H, draw) {
+  if (PX[key]) return PX[key]
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H
+  const g = cv.getContext('2d'), R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))) }
+  const speck = (x, y, w, h, n, c, seed, pw = 1, ph = 1) => { for (let i = 0; i < n; i++) R(x + rand(seed + i) * (w - pw), y + rand(seed + i + 500) * (h - ph), pw, ph, c) }
+  const ball = (x, y, r, c) => { for (let k = -r; k <= r; k++) { const w = Math.round(Math.sqrt(r * r - k * k)); R(x - w, y + k, w * 2 + 1, 1, c) } }
+  const tri = (x, y, h, c, half = h * .8) => { for (let k = 0; k < h; k++) { const w = Math.round(half * k / h); R(x - w, y - h + k, w * 2 + 1, 1, c) } }
+  // um obstáculo de cada bioma, centrado em x,y (cabe numa casa de 16)
+  const obj = (b, x, y) => {
+    ball(x, y + 5, 5, '#0003')
+    if (b === 0 || b === 3) { R(x - 1, y + 2, 3, 5, '#5a3a22'); ball(x, y - 1, 7, '#173d2c'); ball(x, y - 2, 6, '#2c6b3f'); ball(x - 2, y - 4, 3, '#44904a'); speck(x - 4, y - 6, 7, 6, 5, '#8fd065', x * y) }
+    else if (b === 5) { R(x - 1, y + 4, 3, 3, '#5a3a22'); for (const [o, h] of [[5, 8], [1, 7], [-3, 6]]) { tri(x, y + o, h, '#2f5f5c'); tri(x, y + o - 3, 3, '#fff') } }
+    else if (b === 7) { R(x - 5, y - 4, 10, 11, '#55506a'); R(x - 4, y - 6, 8, 12, '#b9b5cc'); R(x - 4, y - 6, 3, 12, '#d8d5e8'); R(x - 1, y - 3, 2, 6, '#55506a'); R(x - 3, y - 1, 6, 2, '#55506a') }
+    else if (b === 6) { R(x - 6, y - 6, 13, 13, '#2c3240'); R(x - 5, y - 5, 11, 11, '#7d8799'); R(x - 5, y - 5, 11, 3, '#aab4c6'); R(x, y - 3, 3, 4, '#ffe45c'); R(x - 2, y + 1, 3, 4, '#ffe45c') }
+    else { const c = [0, ['#4a3828', '#8a7256', '#b49a76'], ['#2b4a5c', '#6f8c9c', '#a8c4d0'], 0, ['#1c1010', '#4a2c28', '#7a4a3c']][b]; ball(x, y, 6, c[0]); ball(x, y - 1, 5, c[1]); ball(x - 2, y - 3, 2, c[2]); if (b === 4) { R(x, y - 2, 1, 6, '#ff7a1a'); R(x + 1, y + 2, 3, 1, '#ffd43b') } }
+  }
+  draw({ g, R, speck, ball, tri, obj })
+  return (PX[key] = cv.toDataURL())
+}
+const PAL = [['#4f9a46', '#66b155', '#2f7436'], ['#a98d68', '#c2a67e', '#6f563c'], ['#3b8fce', '#7cc0ee', '#2a6fa8'], ['#86bd4c', '#a3d463', '#5f9637'], ['#7a4a40', '#94604f', '#d8621f'], ['#dfeaf4', '#ffffff', '#a9c2da'], ['#cdb052', '#e2c96a', '#9a8132'], ['#76689a', '#9082b4', '#4d4270']]
+const tuft = (R, x, y, c) => { R(x, y + 2, 1, 3, c); R(x + 2, y, 1, 5, c); R(x + 4, y + 2, 1, 3, c); R(x, y + 5, 5, 1, c) }
+const habitat = b => px('h' + b, 176, 144, ({ R, speck, obj }) => {
+  const [base, light, dark] = PAL[b]
+  for (let k = 0; k < 99; k++) {
+    const x = k % 11, y = Math.floor(k / 11), X = x * 16, Y = y * 16, t = tile(b, x, y)
+    R(X, Y, 16, 16, base); speck(X, Y, 16, 16, 9, light, k + b, 2, 1)
+    if (t === 1) for (const [dx, dy] of [[1, 1], [9, 3], [4, 9], [11, 10]]) { tuft(R, X + dx + 1, Y + dy + 1, '#0004'); tuft(R, X + dx, Y + dy, dark) }
+    if (t === 2) obj(b, X + 8, Y + 8)
+  }
+})
+const backdrop = b => px('b' + b, 180, 100, ({ R, speck, ball, obj }) => {
+  R(0, 0, 180, 40, b === 7 || b === 6 ? '#3a3466' : b === 4 ? '#b0563a' : '#8fd0f5'); ball(30, 12, 5, '#fff'); ball(37, 10, 6, '#fff'); ball(44, 13, 4, '#fff')
+  const [base, light, dark] = PAL[b]; R(0, 40, 180, 60, base); R(0, 40, 180, 2, dark); speck(0, 42, 180, 58, 420, light, b, 2, 1); speck(0, 42, 180, 58, 160, dark, b + 9)
+  for (let x = 4; x < 185; x += 14) obj(b, x, 36 + (x % 3) * 2)
+})
+const CENTERS = SPOT => SPOT.map(([x, y]) => [x / 2, y / 2])
+const worldPx = () => px('world', 180, 210, ({ R, speck, ball, tri, obj }) => {
+  const c = [...CENTERS(SPOT), [91, 30], [92, 178]]
+  R(0, 0, 180, 210, '#3d86b0'); speck(0, 0, 180, 210, 500, '#5aa3c8', 3, 4, 1)
+  for (let y = 0; y < 210; y += 1) for (let x = 0; x < 180; x += 1) {
+    const nx = x + 6 * Math.sin(y / 9) + 3 * Math.sin(y / 3.7 + x / 8), ny = y + 6 * Math.sin(x / 11) + 3 * Math.sin(x / 4.3)
+    const edge = ((nx - 90) / 84) ** 4 + ((ny - 104) / 100) ** 4
+    if (edge > 1.12) continue
+    if (edge > 1) { R(x, y, 1, 1, '#a8d8e8'); continue }
+    if (edge > .86) { R(x, y, 1, 1, (x + y) % 7 ? '#e8d39a' : '#cfb578'); continue }
+    let best = 9, d = 1e9
+    c.forEach(([cx, cy], i) => { const q = Math.hypot(nx - cx, ny - cy); if (q < d) { d = q; best = i } })
+    const pal = d < 30 && best < 8 ? PAL[best] : PAL[3]
+    R(x, y, 1, 1, rand(x * 7 + y * 131) < .12 ? pal[1] : rand(x * 17 + y * 37) < .06 ? pal[2] : pal[0])
+  }
+  const way = (a, b) => { for (let i = 0; i <= 60; i++) { const x = a[0] + (b[0] - a[0]) * i / 60, y = a[1] + (b[1] - a[1]) * i / 60; R(x - 2, y - 2, 4, 4, '#dcc084') } }
+  for (const [a, b] of [[9, 3], [9, 6], [3, 0], [6, 7], [0, 1], [7, 1], [1, 8], [5, 1], [4, 1]]) way(c[a], c[b])
+  c.slice(0, 8).forEach(([x, y], i) => {
+    const spots = []
+    for (let k = 0; k < 60 && spots.length < [14, 8, 4, 6, 6, 11, 2, 5][i]; k++) { const p = [x + (rand(k + i * 61) - .5) * 48, y + (rand(k + i * 61 + 300) - .5) * 38]; if (spots.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) > 9)) spots.push(p) }
+    spots.sort((p, q) => p[1] - q[1]).forEach(p => obj(i === 6 ? 1 : i, ...p))
+    if (i === 4) { tri(x, y + 10, 24, '#3d2a28', 20); tri(x, y - 8, 6, '#ff7a1a', 5); ball(x + 4, y - 18, 3, '#8a8488'); ball(x + 9, y - 22, 2, '#a8a2a6') }
+    if (i === 7) { R(x - 7, y - 14, 14, 24, '#2c2244'); tri(x, y - 13, 11, '#4a3a6e', 10); R(x - 2, y - 6, 4, 6, '#ffb84d') }
+    if (i === 6) for (const o of [-13, 2, 16]) { tri(x + o, y + 8, 22, '#3f4858', 6); R(x + o - 6, y - 8, 13, 1, '#3f4858'); R(x + o - 1, y - 3, 3, 4, '#ffe45c') }
+    if (i === 1) { tri(x, y + 8, 20, '#6f563c', 18); R(x - 4, y, 9, 8, '#1c140e') }
+  })
+  for (let x = 62; x < 124; x += 12) { tri(x, 40 + (x % 5), 15, '#6a5a66'); tri(x, 30 + (x % 5), 5, '#fff', 4) }
+  R(81, 24, 22, 18, '#3b2a20'); R(82, 25, 20, 16, '#ecdfc0'); tri(83, 26, 9, '#c0442b', 5); tri(101, 26, 9, '#c0442b', 5); R(89, 33, 6, 9, '#4a3828'); R(91, 13, 1, 12, '#3b2a20'); R(92, 13, 8, 5, '#ee4e26')
+  R(83, 172, 20, 13, '#3b2a20'); R(84, 173, 18, 11, '#f6f2e8'); tri(93, 173, 9, '#d8453a', 13); R(90, 177, 5, 8, '#8a5a34')
+})
+const GYM = color => px('g' + color, 56, 40, ({ R, tri, ball }) => {
+  ball(28, 37, 3, '#0004'); R(6, 17, 44, 22, '#3b2a20'); R(7, 18, 42, 20, '#e6dccb'); tri(28, 19, 15, '#3b2a20', 27); tri(28, 19, 13, color, 24); R(5, 17, 46, 3, '#3b2a20')
+  R(22, 25, 12, 14, '#3b2a20'); R(23, 26, 10, 13, '#57483c'); for (const x of [10, 39]) { R(x, 23, 8, 8, '#3b2a20'); R(x + 1, 24, 6, 6, '#8fd0f5') } ball(28, 13, 3, '#ffd43b')
+})
 // rua em pixel art, desenhada ponto a ponto num canvas pequeno e ampliada
 let streetUrl = ''
 function street() {
@@ -457,6 +521,27 @@ export function createArcade(ctx) {
   }
   const local = (k, sprites) => `<div class="ar-place">${scene(k)}${sprites.map((id, n) => `<img class="ar-bob" style="left:${8 + n * 34}%;animation-delay:-${n * .3}s" src="${IMG}${id}.png" alt="">`).join('')}</div>`
   const WILDLIFE = [[10, 43, 25], [74, 41, 95], [72, 120, 129], [16, 52, 133], [58, 4, 77], [86, 220, 215], [100, 81, 25], [92, 63, 198]]
+  let passed = null
+  function road(a) {
+    const cur = Math.min(a.wins, BOSSES.length - 1), lo = Math.max(0, cur - 2), hi = Math.min(BOSSES.length - 1, Math.max(cur + 3, lo + 5))
+    const n = hi - lo + 1, H = n * 96 + 20, at_ = i => [i % 2 ? 238 : 122, H - 100 - (i - lo) * 96]
+    const moved = passed != null && a.wins > passed; passed = a.wins
+    const nodes = Array.from({ length: n }, (_, k) => lo + k).map(i => {
+      const [x, y] = at_(i), done = i < a.wins, next = i === a.wins, b = BOSSES[i], side = i % 2 ? -1 : 1
+      return `<g ${i <= a.wins ? `data-a="boss" data-n="${i}"` : 'class="lock"'}>${next ? `<ellipse class="ar-next" cx="${x}" cy="${y + 58}" rx="54" ry="14" fill="none" stroke="#ffd43b"/>` : ''}
+        <image href="${GYM(done ? '#7d8a96' : next ? '#e5502f' : '#4a5568')}" x="${x - 56}" y="${y - 14}" width="112" height="80" style="image-rendering:pixelated"/>
+        <image href="https://play.pokemonshowdown.com/sprites/trainers/${FACES[i] || b[0].split('· ').pop().toLowerCase().replace(/[^a-z]/g, '')}.png" x="${x + side * 56 - 30}" y="${y + 2}" width="60" height="60" style="image-rendering:pixelated" onerror="this.remove()"/>
+        <text x="${x}" y="${y + 80}">${done ? '★ ' : next ? '▶ ' : '🔒 '}${esc(b[0])} · nv. ${b[2]}</text></g>`
+    }).join('')
+    const [mx, my] = at_(cur)
+    const trail = px('road' + n, 180, Math.round(H / 2), ({ R, speck, obj }) => {
+      const h = Math.round(H / 2); R(0, 0, 180, h, '#8a7a5c'); speck(0, 0, 180, h, h * 6, '#9d8d6c', 4, 2, 1); speck(0, 0, 180, h, h * 2, '#6f6046', 5)
+      for (let y = 0; y < h; y++) { const x = 90 + 29 * Math.sin((h - y - 20) / 48 * Math.PI - Math.PI / 2); R(x - 13, y, 26, 1, '#a8864f'); R(x - 11, y, 22, 1, '#dcc084') }
+      for (let y = 8; y < h; y += 14) { obj(1, 9 + rand(y) * 8, y); obj(0, 170 - rand(y + 3) * 8, y + 6) }
+    })
+    return `<svg class="ar-map" viewBox="0 0 360 ${H}" role="group" aria-label="Victory Road"><image href="${trail}" width="360" height="${H}" style="image-rendering:pixelated"/>
+      <g class="${moved ? 'ar-scroll' : ''}">${nodes}<image class="ar-bob" pointer-events="none" href="${IMG}back/${a.team[0].id}.png" x="${mx - 36}" y="${my + 40}" width="72" height="72"/></g></svg>`
+  }
   function place(a) {
     const back = btn('view', 0, '← Mapa', 'chip')
     const up = btn('view', 4, '← Laboratório', 'chip')
@@ -465,7 +550,7 @@ export function createArcade(ctx) {
     if (view2 === 'center') return `${up}<h2>Pokécenter</h2><p class="hint">A tua equipa está recuperada. Organiza-a aqui em baixo.</p>`
     if (view2 === 'breed') return `${up}<h2>Breeding</h2>${breed(a)}`
     const row = (b, i) => btn('boss', i, `${face(i, 48)}${i < a.wins ? '✓ ' : i > a.wins ? '🔒 ' : ''}${esc(b[0])}<small>máx. ${b[1]} · nível máx. ${b[2]}</small>`, 'ar-boss', i > a.wins)
-    return `${back}<h2>Victory Road</h2>${local(8, [])}${BOSSES[a.wins] ? `<p class="eyebrow">Próximo desafio</p>${row(BOSSES[a.wins], a.wins)}` : ''}${['Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Unova', 'Kalos', 'Alola', 'Galar', 'Paldea', 'Torneio final'].map((r, g) => `<details ${Math.floor(a.wins / 13) === g ? 'open' : ''}><summary>${r}</summary>${BOSSES.slice(g * 13, g * 13 + 13).map((b, i) => row(b, g * 13 + i)).join('')}</details>`).join('')}`
+    return `${back}<h2>Victory Road</h2>${road(a)}${['Kanto', 'Johto', 'Hoenn', 'Sinnoh', 'Unova', 'Kalos', 'Alola', 'Galar', 'Paldea', 'Torneio final'].map((r, g) => `<details ${Math.floor(a.wins / 13) === g ? 'open' : ''}><summary>${r}</summary>${BOSSES.slice(g * 13, g * 13 + 13).map((b, i) => row(b, g * 13 + i)).join('')}</details>`).join('')}`
   }
   function pokedex() {
     const have = known(), [, lo, hi] = GENS[region]
@@ -485,7 +570,7 @@ export function createArcade(ctx) {
     if (battle) {
       const me = battle.mine[battle.i], foe = battle.foes[battle.j]
       return `<h2>${battle.boss == null ? 'Pokémon selvagem' : face(battle.boss, 72) + esc(BOSSES[battle.boss][0])}</h2>
-        <div class="ar-field" ${battle.boss == null && bio != null ? `style="background:url('data:image/svg+xml,${encodeURIComponent(scene(bio)).replace(/'/g, '%27')}') center/cover"` : ''}><div class="ar-side">${bar(foe)}<img class="${foe.hurt ? 'ar-hit' : 'ar-bob'}" src="${IMG}${foe.id}.png" alt=""></div><div class="ar-side"><img class="${me.hurt ? 'ar-hit' : 'ar-bob'}" src="${IMG}back/${me.id}.png" alt="">${bar(me)}</div></div>
+        <div class="ar-field" ${battle.boss == null && bio != null ? `style="background:url(${backdrop(bio)}) center/cover;image-rendering:pixelated"` : ''}><div class="ar-side">${bar(foe)}<img class="${foe.hurt ? 'ar-hit' : 'ar-bob'}" src="${IMG}${foe.id}.png" alt=""></div><div class="ar-side"><img class="${me.hurt ? 'ar-hit' : 'ar-bob'}" src="${IMG}back/${me.id}.png" alt="">${bar(me)}</div></div>
         <div class="ar-log" role="status">${battle.log.map(esc).join('<br>') || 'O que vais fazer?'}${battle.end ? `<br><strong>${esc(battle.end)}</strong>` : ''}</div>
         ${battle.end ? btn('leave', 0, 'Continuar', 'primary-button') : `<div class="ar-grid two">${moves(me).map(([n, t], i) => btn('mv', i, `${n}<small>${t}</small>`, 'primary-button')).join('')}</div>
         <div class="chips">${battle.mine.map((f, i) => (i !== battle.i && f.cur ? btn('sw', i, '⇄ ' + esc(f.n), 'chip') : '')).join('')}</div>
