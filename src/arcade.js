@@ -174,6 +174,14 @@ const STYLE = `<style>
 .ar-prof{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;padding:8px;background:linear-gradient(#8fd0f5 0 62%,#66b155 62%)}
 .ar-prof img{height:64%;image-rendering:pixelated}.ar-prof p{width:100%;margin:0;padding:8px 12px;overflow:auto;background:#f8f8f0;color:#202028;border:4px solid #c87830;border-radius:10px;font:700 13px/1.35 ui-monospace,'Courier New',monospace}
 .ar-hero{display:flex;align-items:center;gap:6px}.ar-hero img{width:30px;height:40px;image-rendering:pixelated}.ar-map image,.ar-walkmap image{image-rendering:pixelated}
+/* o jogo usa o máximo do ecrã, sem a janela passar da altura visível */
+main.page-arcade{max-width:none}
+.ar{container-type:inline-size;width:min(100%,max(360px,calc((100vh - 140px) * 4 / 3)));width:min(100%,max(360px,calc((100dvh - 140px) * 4 / 3)));margin:0 auto}
+.ar .ar-stage,.ar .ar-team{width:100%;max-width:none}
+@container (min-width:700px){.ar-team{grid-template-columns:repeat(6,minmax(0,1fr))}
+.gb .gb-box{font-size:1.6cqw;border-width:4px}.gb .gb-box small{font-size:1.4cqw}.gb .gb-box i{height:1.1cqw}
+.gb .gb-msg{height:5.4cqw;font-size:1.7cqw;line-height:2.2cqw}.gb .gb-btn{font-size:1.9cqw}.gb .gb-btn small{font-size:1.3cqw}.gb .gb-menu>.gb-btn{font-size:2.4cqw}
+.ar .ar-prof p{font-size:1.8cqw}.ar .ar-panel{font-size:1.6cqw}}
 </style>`
 // biomas: [nome, cor, tipos, x, y]
 const BIOMES = [['Floresta', '#2f7d3b', 'grass bug fairy', 80, 90], ['Gruta', '#7a6650', 'rock ground dragon', 180, 60], ['Mar', '#2779b5', 'water', 285, 95],
@@ -245,7 +253,7 @@ const label = (x, y, t) => `<text x="${x}" y="${y}">${t}</text>`
 const many2 = (n, c, rx, ry, seed, fn) => scatter(Math.round(n), c, rx, ry, seed, fn)
 const LAND = 'M38 48L70 22L112 34L150 14L196 8L236 30L262 20L316 40L350 70L340 112L356 150L338 196L352 240L322 270L340 316L312 362L268 372L240 404L196 392L150 408L108 382L112 344L82 332L40 312L18 270L34 232L10 190L30 150L14 104Z'
 const AREA = [[70, 192, 74, 62], [180, 164, 64, 54], [40, 372, 0, 0], [112, 270, 78, 58], [296, 90, 70, 64], [72, 78, 76, 62], [282, 290, 74, 66], [306, 192, 62, 56]]
-const worldMap = lead => `<svg class="ar-map" viewBox="0 0 480 360" role="group" aria-label="Mapa do mundo">
+const worldMap = lead => `<svg class="ar-map" viewBox="-24 -18 528 396" role="group" aria-label="Mapa do mundo"><rect x="-24" y="-18" width="528" height="396" fill="#3d86b0"/>
   <image href="${worldPx()}" width="480" height="360" style="image-rendering:pixelated"/>
   ${SPOT.map((c, i) => `<g data-a="zone" data-n="${i}"><ellipse cx="${c[0]}" cy="${c[1]}" rx="42" ry="36" fill="transparent"/>${label(c[0], c[1] + 30, BIOMES[i][0])}</g>`).join('')}
   <g data-a="view" data-n="1"><ellipse cx="240" cy="56" rx="52" ry="40" fill="transparent"/>${label(240, 96, 'Victory Road')}</g>
@@ -341,7 +349,7 @@ const worldPx = () => px('world', 240, 180, ({ g, R, speck, ball, tri, obj }) =>
   g.translate(29, 0)
   for (let x = 62; x < 124; x += 12) { tri(x, 40 + (x % 5), 15, '#6a5a66'); tri(x, 30 + (x % 5), 5, '#fff', 4) }
   R(81, 24, 22, 18, '#3b2a20'); R(82, 25, 20, 16, '#ecdfc0'); tri(83, 26, 9, '#c0442b', 5); tri(101, 26, 9, '#c0442b', 5); R(89, 33, 6, 9, '#4a3828'); R(91, 13, 1, 12, '#3b2a20'); R(92, 13, 8, 5, '#ee4e26')
-  g.save(); R(204, 160, 26, 4, '#8a5a34'); for (let x = 205; x < 230; x += 6) R(x, 164, 2, 5, '#5a3a22')
+  g.save(); g.translate(-29, 0); R(204, 160, 26, 4, '#8a5a34'); for (let x = 205; x < 230; x += 6) R(x, 164, 2, 5, '#5a3a22')
   R(206, 169, 22, 6, '#3b2a20'); R(209, 175, 16, 2, '#3b2a20'); R(207, 170, 20, 3, '#d8453a'); R(216, 150, 2, 19, '#3b2a20'); tri(222, 165, 13, '#fff', 6); g.restore()
   g.translate(4, -25)
   R(83, 172, 20, 13, '#3b2a20'); R(84, 173, 18, 11, '#f6f2e8'); tri(93, 173, 9, '#d8453a', 13); R(90, 177, 5, 8, '#8a5a34')
