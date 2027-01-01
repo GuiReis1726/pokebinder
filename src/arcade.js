@@ -171,6 +171,9 @@ const STYLE = `<style>
 .ar-quiz{text-align:center}.ar-quiz{padding:6px 10px}.ar-quiz p{margin:0}.ar-quiz .ar-grid{margin:0;gap:6px}.ar-quiz button{padding:8px 4px}
 .ar-quiz>img{width:92px;height:92px;image-rendering:pixelated;filter:brightness(0);background:none}
 :root[data-theme=dark] .ar-quiz>img{filter:brightness(0) invert(1)}
+.ar-prof{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;padding:8px;background:linear-gradient(#8fd0f5 0 62%,#66b155 62%)}
+.ar-prof img{height:64%;image-rendering:pixelated}.ar-prof p{width:100%;margin:0;padding:8px 12px;overflow:auto;background:#f8f8f0;color:#202028;border:4px solid #c87830;border-radius:10px;font:700 13px/1.35 ui-monospace,'Courier New',monospace}
+.ar-hero{display:flex;align-items:center;gap:6px}.ar-hero img{width:30px;height:40px;image-rendering:pixelated}.ar-map image,.ar-walkmap image{image-rendering:pixelated}
 </style>`
 // biomas: [nome, cor, tipos, x, y]
 const BIOMES = [['Floresta', '#2f7d3b', 'grass bug fairy', 80, 90], ['Gruta', '#7a6650', 'rock ground dragon', 180, 60], ['Mar', '#2779b5', 'water', 285, 95],
@@ -247,14 +250,15 @@ const worldMap = lead => `<svg class="ar-map" viewBox="0 0 480 360" role="group"
   ${SPOT.map((c, i) => `<g data-a="zone" data-n="${i}"><ellipse cx="${c[0]}" cy="${c[1]}" rx="42" ry="36" fill="transparent"/>${label(c[0], c[1] + 30, BIOMES[i][0])}</g>`).join('')}
   <g data-a="view" data-n="1"><ellipse cx="240" cy="56" rx="52" ry="40" fill="transparent"/>${label(240, 96, 'Victory Road')}</g>
   <g data-a="view" data-n="4"><ellipse cx="250" cy="310" rx="40" ry="30" fill="transparent"/>${label(250, 340, 'Laboratório')}</g>
-  <image class="ar-walk ar-bob" style="--fx:${lead.fx}px;--fy:${lead.fy}px" pointer-events="none" href="${IMG}${lead.id}.png" x="${lead.x - 24}" y="${lead.y - 40}" width="48" height="48"/></svg>`
+  <g data-a="view" data-n="7"><rect x="394" y="292" width="80" height="66" fill="transparent"/>${label(432, 357, 'Porto')}</g>
+  <image class="ar-walk ar-bob" style="--fx:${lead.fx}px;--fy:${lead.fy}px" pointer-events="none" href="${lead.img}" x="${lead.x - 24}" y="${lead.y - 40}" width="48" height="48"/></svg>`
 // habitats onde se anda: 11×9 casas. 0 = caminho, 1 = erva (há encontros), 2 = obstáculo
 const tile = (b, x, y) => (x === 5 || y === 4 ? (rand(b * 71 + x * 13 + y) < 0.3 ? 1 : 0) : rand(b * 97 + x * 31 + y * 7) < 0.2 ? 2 : rand(b * 53 + (x >> 1) * 17 + (y >> 1) * 5) < 0.6 ? 1 : 0)
 const ROCK = [(x, y) => tree(x, y - 3) + tree(x - 7, y + 6) + tree(x + 7, y + 6), (x, y) => peak(x, y + 12, 14, '#6b5540'), (x, y) => peak(x, y + 10, 12, '#5d6b78'), (x, y) => tree(x, y) + tree(x + 6, y + 7), (x, y) => peak(x, y + 12, 14, '#3d2a28', '#ff6b1a'), (x, y) => pine(x, y + 6, 24, '#3d6b66'), (x, y) => P(`M${x - 11} ${y - 10}h22v22h-22z`, '#59606e') + P(`M${x + 2} ${y - 8}l-8 11h6l-3 8l10-12h-6z`, '#ffe45c'), (x, y) => P(`M${x - 9} ${y + 12}v-16q9-13 18 0v16z`, '#d9d5e8')]
 const walkMap = (b, pos, lead, mark) => `<svg class="ar-walkmap" viewBox="0 0 384 288" aria-label="${BIOMES[b][0]}"><image href="${habitat(b)}" width="384" height="288" style="image-rendering:pixelated"/>${Array.from({ length: 108 }, (_, k) => {
   const x = k % 12, y = Math.floor(k / 12)
   return `<rect x="${x * 32}" y="${y * 32}" width="32" height="32" fill="transparent" data-x="${x}" data-y="${y}"/>`
-}).join('')}${mark ? `<text x="${mark.at[0] * 32 + 16}" y="${mark.at[1] * 32 + 26}" text-anchor="middle" font-size="28" fill="#ffd43b" stroke="#000" stroke-width="1" pointer-events="none">✦</text>` : ''}<image id="arMe" pointer-events="none" href="${IMG}${lead}.png" x="${pos[0] * 32 - 8}" y="${pos[1] * 32 - 18}" width="48" height="48"/></svg>`
+}).join('')}${mark ? `<text x="${mark.at[0] * 32 + 16}" y="${mark.at[1] * 32 + 26}" text-anchor="middle" font-size="28" fill="#ffd43b" stroke="#000" stroke-width="1" pointer-events="none">✦</text>` : ''}<image id="arMe" pointer-events="none" style="image-rendering:pixelated" href="${lead}" x="${pos[0] * 32 - 8}" y="${pos[1] * 32 - 18}" width="48" height="48"/></svg>`
 // rua do laboratório: um edifício por serviço [ação, número, nome, x, y da base, largura, parede, telhado, emblema]
 const HOUSES = [
   ['view', 6, 'Breeding', 62, 148, 80, '#fff1c4', '#e3a21a', (x, y) => P(`M${x} ${y - 9}c9 0 12 19 0 19s-9-19 0-19z`, '#fff', 'stroke="#4a3828"') + C(x - 2, y + 2, 2, '#7ac74c')],
@@ -337,6 +341,8 @@ const worldPx = () => px('world', 240, 180, ({ g, R, speck, ball, tri, obj }) =>
   g.translate(29, 0)
   for (let x = 62; x < 124; x += 12) { tri(x, 40 + (x % 5), 15, '#6a5a66'); tri(x, 30 + (x % 5), 5, '#fff', 4) }
   R(81, 24, 22, 18, '#3b2a20'); R(82, 25, 20, 16, '#ecdfc0'); tri(83, 26, 9, '#c0442b', 5); tri(101, 26, 9, '#c0442b', 5); R(89, 33, 6, 9, '#4a3828'); R(91, 13, 1, 12, '#3b2a20'); R(92, 13, 8, 5, '#ee4e26')
+  g.save(); R(204, 160, 26, 4, '#8a5a34'); for (let x = 205; x < 230; x += 6) R(x, 164, 2, 5, '#5a3a22')
+  R(206, 169, 22, 6, '#3b2a20'); R(209, 175, 16, 2, '#3b2a20'); R(207, 170, 20, 3, '#d8453a'); R(216, 150, 2, 19, '#3b2a20'); tri(222, 165, 13, '#fff', 6); g.restore()
   g.translate(4, -25)
   R(83, 172, 20, 13, '#3b2a20'); R(84, 173, 18, 11, '#f6f2e8'); tri(93, 173, 9, '#d8453a', 13); R(90, 177, 5, 8, '#8a5a34')
 })
@@ -384,6 +390,63 @@ const lab = () => `<svg class="ar-map" viewBox="0 0 440 330" role="group" aria-l
   ${DOORS.map(([a, n, name, x, y, w, h]) => `<g data-a="${a}" data-n="${n}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent"/><text x="${x + w / 2}" y="${y + h + 9}">${name}</text></g>`).join('')}</g></svg>`
 const scene = i => { const [a, b, draw] = SCENES[i]; return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 160" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="sk${i}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><path d="M0 0H360V160H0z" fill="url(#sk${i})"/>${draw()}</svg>` }
 const MEGA = { 3: 10033, 6: 10034, 9: 10036, 65: 10037, 94: 10038, 130: 10041, 150: 10043, 254: 10065, 257: 10050, 260: 10064, 448: 10059 }
+// destinos do porto: [nome, descrição, aspeto do habitat, Pokémon que só ali aparecem]
+const ISLES = [
+  ['Hisui', 'O Sinnoh de outros tempos', 5, [10229, 10230, 10231, 10232, 10233, 10234, 10235, 10236, 10237, 10238, 10239, 10240, 10241, 10242, 10243, 10244, 899, 900, 901, 902, 903, 904]],
+  ['Kitakami', 'Terra de festivais e máscaras', 0, [1011, 1012, 1013, 10272]],
+  ['Área Zero', 'Pokémon paradoxo, do passado e do futuro', 1, [984, 985, 986, 987, 988, 989, 990, 991, 992, 993, 994, 995, 1005, 1006, 1009, 1010, 1020, 1021, 1022, 1023]],
+  ['Ilhas de Alola', 'Formas moldadas pelo sol das ilhas', 3, [10091, 10092, 10093, 10100, 10101, 10102, 10103, 10104, 10105, 10106, 10107, 10108, 10109, 10110, 10111, 10112, 10113, 10114, 10115]],
+  ['Costa de Galar', 'Formas adaptadas à indústria', 6, [10161, 10162, 10163, 10164, 10165, 10166, 10167, 10168, 10169, 10170, 10171, 10172, 10173, 10174, 10175, 10176, 10179, 10180]]
+]
+const ONLY_THERE = new Set(ISLES.flatMap(x => x[3]))
+const STARTERS = [[1, 4, 7], [152, 155, 158], [252, 255, 258], [387, 390, 393], [495, 498, 501], [650, 653, 656], [722, 725, 728], [810, 813, 816], [906, 909, 912]]
+const INTRO = [
+  'Olá! Sou o Professor Castanheira. Passei a vida a viajar atrás de Pokémon, e ainda não vi tudo.',
+  'Kanto e Johto são vizinhas cheias de tradição. Hoenn vive entre a terra e o mar. Sinnoh guarda os mitos da criação.',
+  'Unova é feita de grandes cidades, Kalos de beleza e Alola de ilhas ao sol. Galar ergue estádios e Paldea esconde um abismo.',
+  'E há terras de que poucos falam: a antiga Hisui, Kitakami, a Área Zero… só de barco lá chegas.',
+  'O teu sonho é ser Mestre Pokémon? Então escolhe o teu primeiro companheiro, da região que quiseres.'
+]
+const STORY = [
+  'Dizem que três aves guardam o gelo, o trovão e o fogo de Kanto. Mais fundo, num laboratório em ruínas, ficaram notas sobre Mew… e sobre a criatura que tentaram criar a partir dele.',
+  'Uma torre ardeu em Johto e três Pokémon renasceram das cinzas. Desde então correm a região sem parar, enquanto Lugia e Ho-Oh vigiam do mar e do céu.',
+  'Quando a terra e o mar se enfrentaram, Hoenn quase desapareceu. Só um dragão vindo da camada de ozono acalmou os dois titãs.',
+  'Antes do tempo havia um ovo no vazio. Dele, contam em Sinnoh, saíram o tempo, o espaço e os guardiões da mente.',
+  'Um dragão partiu-se em dois quando dois irmãos discordaram: um procurava a verdade, o outro os ideais.',
+  'Há 3000 anos, um rei de Kalos construiu uma arma. A vida e a destruição ainda dormem na floresta e nas montanhas.',
+  'Em Alola, o sol e a lua têm rosto. Chegam por fendas no céu, e os guardiões das ilhas estão atentos.',
+  'Há muito tempo, a Escuridão cobriu Galar. Um herói com espada e outro com escudo travaram-na, mas a história ficou incompleta.',
+  'No fundo de Paldea, o Grande Abismo brilha com cristais. Quem lá desceu voltou a falar de tesouros, ruínas e criaturas fora do tempo.'
+]
+// contorno escuro à volta de tudo o que foi desenhado, como nos sprites dos jogos
+function outline(g, W, H) {
+  const d = g.getImageData(0, 0, W, H).data, on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && d[(y * W + x) * 4 + 3] > 200
+  g.fillStyle = '#3a2c2a'
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!on(x, y) && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1))) g.fillRect(x, y, 1, 1)
+}
+const professor = () => px('prof2', 48, 76, ({ g, R, ball }) => {
+  const skin = '#eab98c', shade = '#c98f66', hair = '#d5d9df', hair2 = '#a4abb8', coat = '#eef3f4', coat2 = '#a9c6cf', coat3 = '#6f93a3', pants = '#a8895c', pants2 = '#7f6442', shoe = '#6b4a32'
+  R(16, 50, 7, 20, pants); R(25, 50, 7, 20, pants); R(21, 52, 2, 18, pants2); R(30, 52, 2, 18, pants2); R(14, 70, 9, 4, shoe); R(26, 70, 10, 4, shoe); R(15, 70, 4, 1, '#b08a66'); R(28, 70, 4, 1, '#b08a66')
+  R(13, 28, 23, 28, coat); R(11, 44, 6, 16, coat); R(32, 44, 6, 17, coat2); R(30, 30, 6, 26, coat2); R(34, 46, 3, 12, coat3); R(19, 29, 11, 22, '#3f8f86'); R(19, 29, 3, 22, '#2f6f69'); R(23, 31, 3, 12, '#ee4e26'); R(19, 50, 11, 3, '#5a4030')
+  R(17, 28, 3, 18, coat2); R(29, 28, 2, 18, coat3); R(14, 46, 5, 5, coat2); R(14, 46, 5, 1, coat3)
+  R(35, 30, 6, 20, coat2); R(38, 34, 3, 14, coat3); R(35, 50, 5, 4, skin); R(8, 30, 7, 10, coat); R(5, 36, 7, 7, coat); R(5, 41, 7, 2, coat3); R(4, 31, 6, 6, skin); R(4, 35, 6, 2, shade)
+  ball(7, 26, 5, '#f4f4f4'); R(2, 21, 11, 5, '#e5332f'); R(4, 20, 7, 1, '#e5332f'); R(2, 25, 11, 2, '#3a2c2a'); R(6, 24, 3, 3, '#fff'); R(3, 22, 2, 2, '#ff9a8a')
+  R(21, 25, 7, 5, shade); R(16, 8, 17, 17, skin); R(31, 12, 2, 12, shade); R(14, 14, 2, 6, skin); R(33, 14, 2, 6, shade)
+  R(15, 4, 19, 6, hair); R(18, 2, 13, 3, hair); R(13, 7, 5, 8, hair); R(31, 7, 5, 9, hair2); R(20, 8, 9, 2, hair2); R(16, 5, 6, 2, '#fff')
+  for (const x of [17, 25]) { R(x, 14, 7, 5, '#3a2c2a'); R(x + 1, 15, 5, 3, '#cdeaf8'); R(x + 3, 15, 2, 3, '#3a2c2a') } R(24, 15, 1, 1, '#3a2c2a'); R(18, 12, 5, 1, hair2); R(26, 12, 5, 1, hair2)
+  R(23, 18, 3, 3, shade); R(18, 21, 13, 5, hair); R(20, 26, 9, 3, hair); R(22, 29, 5, 2, hair2); R(22, 22, 5, 1, '#8a4a38')
+  outline(g, 48, 76)
+})
+// o nosso treinador: 0 = rapaz, 1 = rapariga
+const trainer = n => px('me' + n, 24, 32, ({ g, R }) => {
+  const skin = '#eab98c', hair = n ? '#8a4a2a' : '#3f2c28'
+  R(8, 22, 4, 7, '#3f5f9a'); R(13, 22, 4, 7, '#33507f'); R(7, 29, 5, 2, '#5a4030'); R(13, 29, 5, 2, '#5a4030')
+  R(7, 14, 11, 9, '#2f3142'); R(7, 14, 3, 9, '#454862'); R(11, 14, 3, 8, '#fff'); R(5, 15, 2, 7, '#ee4e26'); R(18, 15, 2, 7, '#c63c1c'); R(5, 22, 2, 2, skin); R(18, 22, 2, 2, skin); R(17, 15, 2, 7, '#e8a13a')
+  R(7, 5, 11, 9, skin); R(16, 7, 2, 6, '#c98f66'); R(9, 9, 2, 2, '#3a2c2a'); R(14, 9, 2, 2, '#3a2c2a'); R(11, 12, 3, 1, '#a8604a')
+  R(6, 5, 2, 6, hair); R(17, 5, 2, 6, hair); if (n) { R(5, 8, 2, 11, hair); R(18, 7, 3, 12, hair) }
+  R(7, 1, 11, 5, '#ee4e26'); R(6, 3, 13, 3, '#ee4e26'); R(10, 2, 5, 3, '#fff'); R(5, 6, 15, 1, '#a52d14')
+  outline(g, 24, 32)
+})
 const has = (list, t) => (list || '').split(' ').includes(t)
 const rnd = n => Math.floor(Math.random() * n)
 
@@ -392,7 +455,7 @@ export function createArcade(ctx) {
   const A = () => ctx.getData().arcade
   let dex = {}, battle = null, pick = null, note = '', shop = false, here = [250, 310], from = here
   try { dex = JSON.parse(localStorage.getItem('rr-arc-dex')) || {} } catch {}
-  let dry = 0, at = [5, 4], parents = [], bio = null, menu = 'start', tab = 'play', walking = false, view2 = 'map', region = 0
+  let hero = 0, intro = 0, island = null, dry = 0, at = [5, 4], parents = [], bio = null, menu = 'start', tab = 'play', walking = false, view2 = 'map', region = 0
   const pools = {}, spc = {}
   const json = async u => { const r = await fetch('https://pokeapi.co/api/v2/' + u); if (!r.ok) throw new Error('api'); return r.json() }
   const idOf = u => Number(u.split('/').filter(Boolean).pop())
@@ -414,7 +477,7 @@ export function createArcade(ctx) {
     const a = A(), have = known()
     const roaming = LEGENDS.flatMap((l, g) => [...(champ(g) && share(g) >= 0.7 ? l[0] : []), ...(a.q2?.['r' + g] ? l[1] : [])]).filter(i => i % 8 === b && !have.has(i))
     if (roaming.length && Math.random() < 0.04) return { id: roaming[rnd(roaming.length)], legend: true }
-    pools[b] ||= (await Promise.all(BIOMES[b][2].split(' ').map(t => json('type/' + t)))).flatMap(j => j.pokemon.filter(p => p.slot === 1).map(p => idOf(p.pokemon.url))).filter(i => i <= 1025)
+    pools[b] ||= (await Promise.all(BIOMES[b][2].split(' ').map(t => json('type/' + t)))).flatMap(j => j.pokemon.filter(p => p.slot === 1).map(p => idOf(p.pokemon.url))).filter(i => i <= 1025 && !ONLY_THERE.has(i))
     // quanto mais fácil de apanhar, mais aparece; evoluções são mais raras; lendários e míticos nunca
     for (let k = 0; k < 40; k++) {
       const id = pools[b][rnd(pools[b].length)], sp = await species(id)
@@ -453,7 +516,7 @@ export function createArcade(ctx) {
   async function explore(b) {
     note = 'A procurar Pokémon…'; render()
     try {
-      const e = await encounter(b), top = (BOSSES[Math.min(A().wins, BOSSES.length - 1)][2]) - 5
+      const e = island != null ? { id: ISLES[island][3][rnd(ISLES[island][3].length)] } : await encounter(b), top = (BOSSES[Math.min(A().wins, BOSSES.length - 1)][2]) - 5
       await start([{ id: e.id, lv: e.legend ? Math.max(30, top) : Math.min(scale(3 + rnd(top - 2)), top + 5) }], A().team, null)
       if (battle) battle.legend = e.legend
       render()
@@ -550,7 +613,7 @@ export function createArcade(ctx) {
   const btn = (act, n, label, cls = 'button-secondary', off = false) => `<button class="${cls}" data-a="${act}" data-n="${n}" ${off ? 'disabled' : ''}>${label}</button>`
 
   function map(a) {
-    const lead = { id: a.team[0].id, x: here[0], y: here[1], fx: from[0] - here[0], fy: from[1] - here[1] }
+    const lead = { img: trainer(a.hero || 0), x: here[0], y: here[1], fx: from[0] - here[0], fy: from[1] - here[1] }
     from = here
     return worldMap(lead)
   }
@@ -575,10 +638,10 @@ export function createArcade(ctx) {
       for (let y = 8; y < h; y += 14) { obj(1, 9 + rand(y) * 8, y); obj(0, 170 - rand(y + 3) * 8, y + 6) }
     })
     return `<svg class="ar-map" viewBox="0 0 360 ${H}" role="group" aria-label="Victory Road"><image href="${trail}" width="360" height="${H}" style="image-rendering:pixelated"/>
-      <g class="${moved ? 'ar-scroll' : ''}">${nodes}<image class="ar-bob" pointer-events="none" href="${IMG}back/${a.team[0].id}.png" x="${mx - 36}" y="${my + 40}" width="72" height="72"/></g></svg>`
+      <g class="${moved ? 'ar-scroll' : ''}">${nodes}<image class="ar-bob" pointer-events="none" href="${trainer(a.hero || 0)}" style="image-rendering:pixelated" x="${mx - 36}" y="${my + 40}" width="72" height="72"/></g></svg>`
   }
   function place(a) {
-    if (view2 === 'place') return walkMap(bio, at, a.team[0].id, spotFor(bio))
+    if (view2 === 'place') return walkMap(bio, at, trainer(a.hero || 0), spotFor(bio))
     if (view2 === 'lab') return lab()
     if (view2 === 'center') return `<div class="ar-panel"><p class="hint">A equipa está recuperada. Caixa (${a.box.length}):</p>${a.box.map((m, i) => row(m, btn('take', i, 'Levar', 'chip', a.team.length > 5))).join('') || '<p>A Caixa está vazia.</p>'}</div>`
     if (view2 === 'breed') return `<div class="ar-panel">${breed(a)}</div>`
@@ -586,7 +649,7 @@ export function createArcade(ctx) {
   }
   function pokedex() {
     const have = known(), [, lo, hi] = GENS[region]
-    return `<p><strong>${have.size}/1025 no total</strong></p><div class="chips">${GENS.map(([n, x, y], i) => btn('region', i, `${n} ${[...have].filter(v => v >= x && v <= y).length}/${y - x + 1}`, region === i ? 'chip on' : 'chip')).join('')}</div>
+    return `<p><strong>${[...have].filter(i => i <= 1025).length}/1025 no total · ${[...have].filter(i => i > 10000).length} formas alternativas</strong></p><div class="chips">${GENS.map(([n, x, y], i) => btn('region', i, `${n} ${[...have].filter(v => v >= x && v <= y).length}/${y - x + 1}`, region === i ? 'chip on' : 'chip')).join('')}</div>
       <div class="ar-dex">${Array.from({ length: hi - lo + 1 }, (_, k) => lo + k).map(i => `<span><img loading="lazy" src="${IMG}${i}.png" alt="" ${have.has(i) ? '' : 'style="filter:brightness(0);opacity:.35"'}><small>#${i}</small></span>`).join('')}</div>`
   }
   let quiz = null
@@ -602,7 +665,7 @@ export function createArcade(ctx) {
     const saved = A().q2?.['s' + g], n = saved?.target === target ? saved.n : 0
     return { g, target, n, open, need_, myth: !s1, biomes: [target % 8, (target + 3) % 8] }
   }
-  const spotFor = b => { if (!A()) return null; for (let g = 0; g < 9; g++) { const l = legend(g); if (l && l.open && l.n > 0 && l.biomes[Math.min(l.n, 2) - 1] === b) return { ...l, at: SPOTS_Q[l.target % 4] } } return null }
+  const spotFor = b => { if (!A() || island != null) return null; for (let g = 0; g < 9; g++) { const l = legend(g); if (l && l.open && l.n > 0 && l.biomes[Math.min(l.n, 2) - 1] === b) return { ...l, at: SPOTS_Q[l.target % 4] } } return null }
   async function reach(q) {
     const a = A()
     if (q.n === 1) { (a.q2 ||= {})['s' + q.g] = { target: q.target, n: 2 }; save(); note = `Encontraste uma pista! Segue para: ${BIOMES[q.biomes[1]][0]}.`; return render() }
@@ -641,7 +704,7 @@ export function createArcade(ctx) {
     const card = (title, text, extra = '') => `<div class="ar-row"><span><strong>${title}</strong><small>${text}</small></span>${extra}</div>`
     const prize = (key, ok, item) => (a.q2?.[key] ? '✓' : btn('claim', item, 'Receber', 'chip', !ok))
     const goal = Math.ceil(total * 0.3), found = WANTED[g].filter(i => have.has(i)).length
-    let html = `<div class="chips">${GENS.map((x, i) => btn('region', i, x[0], i === g ? 'chip on' : 'chip')).join('')}</div>`
+    let html = `<div class="chips">${GENS.map((x, i) => btn('region', i, x[0], i === g ? 'chip on' : 'chip')).join('')}</div>${btn('view', 8, '📖 Ouvir a lenda de ' + name, 'primary-button')}`
     html += card('Explorador de ' + name, `Regista ${goal} Pokémon da região (${Math.min(inRegion(g), goal)}/${goal}). Prémio: 5× Great Ball`, prize('e' + g, inRegion(g) >= goal, 1))
     html += card('Os 8 líderes', `Vence os líderes (${gyms}/8). Prémio: ${g ? '3× Rare Candy' : 'Mega Stone'}`, prize('l' + g, gyms >= 8, g ? 2 : 9))
     html += card('Procura-se', `Apanha ${WANTED[g].map(i => dex[i]?.n || '#' + i).join(', ')} (${found}/3). Prémio: 3× Rare Candy`, prize('p' + g, found === 3, 102))
@@ -662,6 +725,7 @@ export function createArcade(ctx) {
   const bar_ = (title, left) => `<div class="ar-top">${left}<h2>${title}</h2></div>`
   const nav = (act, n, label) => `<button class="ar-nav" data-a="${act}" data-n="${n}">${label}</button>`
   const stage = html => `<div class="ar-stage">${html}</div>`
+  const heroes = cur => `<p class="eyebrow">O teu treinador</p><div class="chips">${['Rapaz', 'Rapariga'].map((n, i) => `<button class="chip ar-hero ${cur === i ? 'on' : ''}" data-a="hero" data-n="${i}"><img src="${trainer(i)}" alt="">${n}</button>`).join('')}</div>`
   function saves(a) {
     const all = [...(a ? [a] : []), ...(ctx.getData().arcadeSaves || [])]
     return all.map((x, i) => { const n = a ? i - 1 : i
@@ -683,14 +747,16 @@ export function createArcade(ctx) {
       <p>Tipos: <strong>${p.t.join(', ')}</strong><br>Habilidades: <strong>${esc(abilities[m.id])}</strong><br>HP ${f.max} · Ataque ${f.atk} · Defesa ${f.def} · Velocidade ${p.v}<br>Experiência: ${m.xp || 0}/${m.lv * 12}</p>
       <p>Golpes: ${moves(f).map(x => x[0]).join(' · ')}</p>${btn('store', info, 'Guardar na Caixa', 'chip', a.team.length < 2)}</div>`
   }
-  const TITLES = { map: 'Mapa', bosses: 'Victory Road', dex: 'Pokédex', quests: 'Missões', lab: 'Laboratório', center: 'Pokécenter', breed: 'Breeding', quiz: 'Minijogo' }
+  const TITLES = { map: 'Mapa', bosses: 'Victory Road', dex: 'Pokédex', quests: 'Missões', lab: 'Laboratório', center: 'Pokécenter', breed: 'Breeding', quiz: 'Minijogo', port: 'Porto', story: 'A lenda' }
   function screen() {
     const a = A()
-    if (!a) return bar_('Novo jogo', nav('hub', 0, '← Pokémon')) + stage(`<div class="ar-panel"><p>Escolhe a dificuldade e o primeiro Pokémon.</p>
-      <select id="arDiff" class="pk-input"><option value="0">Fácil</option><option value="1" selected>Normal</option><option value="2">Difícil</option></select>
-      <div class="ar-grid">${[[1, 'Bulbasaur'], [4, 'Charmander'], [7, 'Squirtle']].map(([i, n]) => `<button class="pk-cell" data-a="starter" data-n="${i}"><img src="${IMG}${i}.png" alt=""><small>${n}</small></button>`).join('')}</div>${saves(null)}</div>`)
+    if (!a) return bar_(intro < INTRO.length ? 'Bem-vindo' : 'Primeiro Pokémon', nav('hub', 0, '← Pokémon')) + (intro < INTRO.length
+      ? stage(`<div class="ar-prof"><img src="${professor()}" alt="Professor Castanheira"><p><b>Prof. Castanheira</b><br>${INTRO[intro]}</p></div>`) + btn('intro', intro + 1, 'Seguinte ▶', 'primary-button') + (intro ? '' : btn('intro', INTRO.length, 'Saltar a introdução'))
+      : stage(`<div class="ar-panel"><select id="arDiff" class="pk-input"><option value="0">Fácil</option><option value="1" selected>Normal</option><option value="2">Difícil</option></select>${heroes(hero)}
+        <div class="chips">${GENS.map((x, i) => btn('region', i, x[0], i === region ? 'chip on' : 'chip')).join('')}</div>
+        <div class="ar-grid">${STARTERS[region].map(i => `<button class="pk-cell" data-a="starter" data-n="${i}"><img src="${IMG}${i}.png" alt=""><small>${dex[i]?.n || '#' + i}</small></button>`).join('')}</div></div>`)) + (ctx.getData().arcadeSaves?.length ? saves(null) : '')
     if (menu) return bar_('Aventura', nav('hub', 0, '← Pokémon')) + `<div class="seg">${btn('tab', 0, 'Os meus jogos', tab === 'play' ? 'on' : '')}${btn('tab', 1, 'Configurações', tab === 'config' ? 'on' : '')}</div>` +
-      stage(`<div class="ar-panel">${tab === 'play' ? saves(a) + btn('new', 0, '+ Novo jogo') : `<p class="eyebrow">Dificuldade</p><select id="arDiff" class="pk-input" aria-label="Dificuldade">${['Fácil', 'Normal', 'Difícil'].map((d, i) => `<option value="${i}" ${a.diff === i ? 'selected' : ''}>${d}</option>`).join('')}</select>`}</div>`)
+      stage(`<div class="ar-panel">${tab === 'play' ? saves(a) + btn('new', 0, '+ Novo jogo') : `<p class="eyebrow">Dificuldade</p><select id="arDiff" class="pk-input" aria-label="Dificuldade">${['Fácil', 'Normal', 'Difícil'].map((d, i) => `<option value="${i}" ${a.diff === i ? 'selected' : ''}>${d}</option>`).join('')}</select>${heroes(a.hero || 0)}`}</div>`)
     if (battle) {
       const me = battle.mine[battle.i], foe = battle.foes[battle.j], wild = battle.boss == null
       const box = (f, cls) => `<div class="gb-box ${cls}"><div><b>${esc(f.n)}</b><b>Nv${f.lv}</b></div><i><u style="width:${f.cur / f.max * 100}%;background:${f.cur / f.max > 0.5 ? '#38c060' : f.cur / f.max > 0.2 ? '#f0b020' : '#e03830'}"></u></i><small>${f.cur}/${f.max}</small></div>`
@@ -720,14 +786,18 @@ export function createArcade(ctx) {
     else if (shop) { top = bar_('Loja', nav('shop', 0, '← Laboratório')); body = `<div class="ar-panel">${ITEMS.map(([n, price, what], i) => !price ? '' : `<div class="ar-row"><span><strong>${n}</strong><small>${what} · tens ${qty(i)}</small></span>${btn('buy', i, `${price} 🪙`, 'chip', (a.money || 0) < price)}</div>`).join('')}
       <p class="eyebrow">Usar na equipa</p>${a.team.map((m, t) => row(m, ITEMS.map((it, i) => (i > 1 && qty(i) && usable(i, m) ? btn('use', i * 10 + t, it[0], 'chip') : '')).join(''))).join('')}</div>` }
     else {
-      top = bar_(view2 === 'place' ? BIOMES[bio][0] : TITLES[view2], view2 === 'map' ? nav('menu', 0, '✕ Sair do jogo') : view2 === 'quiz' ? nav('view', 3, '← Missões') : ['dex', 'quests', 'center', 'breed'].includes(view2) ? up : toMap)
-      body = view2 === 'quiz' ? quizHtml() : view2 === 'map' ? map(a) : view2 === 'dex' ? `<div class="ar-panel">${pokedex()}</div>` : view2 === 'quests' ? `<div class="ar-panel">${quests(a)}</div>` : place(a)
+      top = bar_(view2 === 'place' ? (island != null ? ISLES[island][0] : BIOMES[bio][0]) : TITLES[view2], view2 === 'map' ? nav('menu', 0, '✕ Sair do jogo') : view2 === 'quiz' || view2 === 'story' ? nav('view', 3, '← Missões') : view2 === 'place' && island != null ? nav('view', 7, '← Porto') : ['dex', 'quests', 'center', 'breed'].includes(view2) ? up : toMap)
+      body = view2 === 'port' ? `<div class="ar-panel"><p class="hint">⛵ Para onde navegamos? Estes Pokémon só se encontram lá.</p>${ISLES.map(([n, d, , ids], i) => `<button class="ar-boss" data-a="sail" data-n="${i}">⛵ ${n}<small>${d} · ${ids.filter(x => known().has(x)).length}/${ids.length} apanhados</small></button>`).join('')}</div>`
+        : view2 === 'story' ? `<div class="ar-prof"><img src="${professor()}" alt=""><p><b>A lenda de ${GENS[region][0]}</b><br>${STORY[region]}</p></div>` : view2 === 'quiz' ? quizHtml() : view2 === 'map' ? map(a) : view2 === 'dex' ? `<div class="ar-panel">${pokedex()}</div>` : view2 === 'quests' ? `<div class="ar-panel">${quests(a)}</div>` : place(a)
       if (view2 === 'place') under = `<div class="ar-pad">${['▲', '◀', '▶', '▼'].map((c, d) => btn('step', d, c)).join('')}</div>`
     }
     return top + stats + (note ? '' : '') + stage(body) + under
   }
   function act(k, n) {
     const a = A()
+    if (k === 'hero') { if (a) { a.hero = n; save() } else hero = n; return render() }
+    if (k === 'intro') { intro = n; return render() }
+    if (k === 'sail') { island = n; bio = ISLES[n][2]; at = [5, 4]; note = ''; view2 = 'place'; return render() }
     if (k === 'bag') { bag = Boolean(n); return render() }
     if (battle) bag = false
     if (k === 'step') return step(n)
@@ -736,7 +806,7 @@ export function createArcade(ctx) {
     if (k === 'info') { info = n; return render() }
     if (k === 'closeinfo' || k === 'view') info = null
     if (k === 'up') [a.team[n - 1], a.team[n]] = [a.team[n], a.team[n - 1]], save()
-    if (k === 'new') { list.unshift(a); delete d.arcade; save() }
+    if (k === 'new') { list.unshift(a); delete d.arcade; intro = 0; region = 0; save() }
     if (k === 'load') { const next = list.splice(n, 1)[0]; if (a) list.unshift(a); d.arcade = next; here = from = [250, 310]; view2 = 'map'; menu = null; info = null; save() }
     if (k === 'wipe') { if (!confirm(`Apagar o Jogo ${list[n].slot || 1}? Não dá para recuperar.`)) return; list.splice(n, 1); save() }
     if (k === 'lay') return lay()
@@ -744,17 +814,17 @@ export function createArcade(ctx) {
     if (k === 'hatch' && a.egg && !a.egg.left) { const id = a.egg.id; (a.team.length < 6 ? a.team : a.box).push({ id, lv: 5, xp: 0 }); register(id); delete a.egg; save(); need([id]).then(render).catch(() => {}) }
     if (k === 'zone') {
       if (walking) return
-      bio = n; at = [5, 4]; note = ''; from = here; here = SPOT[n]; walking = true; render()
+      bio = n; island = null; at = [5, 4]; note = ''; from = here; here = SPOT[n]; walking = true; render()
       return void setTimeout(() => { walking = false; view2 = 'place'; render() }, 900)
     }
     if (k === 'boss') bio = null
-    if (k === 'starter') { view2 = 'map'; ctx.getData().arcade = { v: 1, slot: nextSlot(), diff: Number(document.getElementById('arDiff').value), wins: 0, team: [{ id: n, lv: 8, xp: 0 }], box: [] }; save(); need([n]).then(render).catch(() => {}) }
+    if (k === 'starter') { view2 = 'map'; ctx.getData().arcade = { v: 1, hero, slot: nextSlot(), diff: Number(document.getElementById('arDiff').value), wins: 0, team: [{ id: n, lv: 8, xp: 0 }], box: [] }; save(); need([n]).then(render).catch(() => {}) }
     else if (k === 'mv' || k === 'sw' || k === 'ball' || k === 'great' || k === 'potion' || k === 'mega' || k === 'auto') return turn(k, n)
     else if (k === 'boss') pick = { boss: n, sel: a.team.map((_, i) => i).filter(i => a.team[i].lv <= BOSSES[n][2]).slice(0, BOSSES[n][1]) }
     else if (k === 'choose') { const s = pick.sel, i = s.indexOf(n); if (i >= 0) s.splice(i, 1); else if (s.length < BOSSES[pick.boss][1]) s.push(n) }
     else if (k === 'fight') return start(BOSSES[pick.boss][3].split(' ').map(x => { const [id, lv] = x.split(':').map(Number); return { id, lv: scale(lv) } }), pick.sel.map(i => a.team[i]), pick.boss)
     else if (k === 'cancel') pick = null
-    else if (k === 'view') view2 = ['map', 'bosses', 'dex', 'quests', 'lab', 'center', 'breed'][n]
+    else if (k === 'view') view2 = ['map', 'bosses', 'dex', 'quests', 'lab', 'center', 'breed', 'port', 'story'][n]
     else if (k === 'region') region = n
     else if (k === 'claim') {
       const key = { 1: 'e', 9: 'l', 2: 'l', 102: 'p' }[n] + region; if (a.q2?.[key]) return
@@ -783,6 +853,7 @@ export function createArcade(ctx) {
     if (ctx.view.page !== 'arcade') return
     if (!document.querySelector('.ar') && !battle) { menu = 'start'; tab = 'play'; shop = false; pick = null }
     if (A()) A().slot ||= 1
+    else if (STARTERS[region].some(i => !dex[i]) && intro >= INTRO.length) need(STARTERS[region]).then(render).catch(() => {})
     renderShell(`${STYLE}<div class="pk ar">${note ? `<p class="hint">${esc(note)}</p>` : ''}${screen()}${squares(A())}</div>`, 'pokemon')
     const root = document.querySelector('.ar')
     root.querySelector('.ar-walkmap')?.addEventListener('click', e => { const c = e.target.dataset; if (c.x == null) return; const dx = c.x - at[0], dy = c.y - at[1]; if (dx || dy) step(Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 1 : 2) : dy < 0 ? 0 : 3) })
